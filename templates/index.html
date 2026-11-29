@@ -208,7 +208,6 @@ header {
     color: #1769ff;
     font-weight: bold;
 }
-
 </style>
 </head>
 
@@ -233,7 +232,7 @@ header {
 
     <nav class="tabs">
         <a class="tab active" href="/">CHATS</a>
-        <a class="tab" href="#status">STATUS</a>
+        <a class="tab" href="/status">STATUS</a>
         <a class="tab" href="#calls">CALLS</a>
         <a class="tab" href="#channels">CHANNELS</a>
         <a class="tab" href="{{ url_for('shorts') if logged_in else url_for('login') }}">VIDEOS</a>
@@ -329,7 +328,7 @@ header {
         <span>💬</span>Chats
     </a>
 
-    <a href="#status">
+    <a href="/status">
         <span>⭕</span>Status
     </a>
 
