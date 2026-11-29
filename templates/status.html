@@ -1,4 +1,4 @@
- 
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,7 +7,9 @@
 <title>ChatUp - Updates</title>
 
 <style>
-* { box-sizing: border-box; }
+* {
+    box-sizing: border-box;
+}
 
 body {
     margin: 0;
@@ -220,7 +222,7 @@ header p {
     font-weight: bold;
 }
 
-/* FULL SCREEN STATUS VIEWER */
+/* STATUS VIEWER */
 
 .viewer {
     display: none;
@@ -323,7 +325,6 @@ header p {
     padding: 12px 22px;
     cursor: pointer;
 }
-
 </style>
 </head>
 
@@ -369,38 +370,38 @@ header p {
 
 <div class="status-list" id="statusList">
 
-    {% if statuses %}
+{% if statuses %}
 
-        {% for status in statuses %}
+    {% for status in statuses %}
 
-        <button class="status-card"
-                type="button"
-                onclick="openStatus({{ loop.index0 }})">
+    <button class="status-card"
+            type="button"
+            onclick="openStatus({{ loop.index0 }})">
 
-            <div class="status-avatar">
-                {% if status.filename and status.media_type == 'image' %}
-                    <img src="{{ url_for('status_upload', filename=status.filename) }}"
-                         alt="Status">
-                {% else %}
-                    👤
-                {% endif %}
-            </div>
-
-            <span class="status-name">
-                {{ status.username }}
-            </span>
-
-        </button>
-
-        {% endfor %}
-
-    {% else %}
-
-        <div class="empty">
-            No recent updates yet. Be the first to post!
+        <div class="status-avatar">
+            {% if status.filename and status.media_type == 'image' %}
+                <img src="{{ url_for('status_upload', filename=status.filename) }}"
+                     alt="Status">
+            {% else %}
+                👤
+            {% endif %}
         </div>
 
-    {% endif %}
+        <span class="status-name">
+            {{ status.username }}
+        </span>
+
+    </button>
+
+    {% endfor %}
+
+{% else %}
+
+    <div class="empty">
+        No recent updates yet. Be the first to post!
+    </div>
+
+{% endif %}
 
 </div>
 
@@ -431,7 +432,7 @@ header p {
 </div>
 
 <nav class="bottom-nav">
-    <a href="{{ url_for('index') }}">
+    <a href="{{ url_for('home') }}">
         <span>💬</span>Chats
     </a>
 
@@ -448,7 +449,7 @@ header p {
     </a>
 </nav>
 
-<!-- STATUS VIEWER -->
+<!-- FULL SCREEN STATUS VIEWER -->
 
 <div class="viewer" id="viewer">
 
@@ -555,9 +556,7 @@ function updateProgress() {
         const fill = document.createElement("div");
         fill.className = "progress-fill";
 
-        if (index < currentStatus) {
-            fill.style.width = "100%";
-        } else if (index === currentStatus) {
+        if (index <= currentStatus) {
             fill.style.width = "100%";
         }
 
@@ -583,7 +582,8 @@ function previousStatus() {
 }
 
 function closeStatus() {
-    document.getElementById("viewer").classList.remove("active");
+    const viewer = document.getElementById("viewer");
+    viewer.classList.remove("active");
 
     const video = document.querySelector("#viewerContent video");
 
