@@ -7,9 +7,7 @@
 <title>ChatUp - Updates</title>
 
 <style>
-* {
-    box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
     margin: 0;
@@ -27,10 +25,7 @@ header {
     z-index: 5;
 }
 
-header h2 {
-    margin: 0;
-    font-size: 23px;
-}
+header h2 { margin: 0; font-size: 23px; }
 
 header p {
     color: #aebac1;
@@ -176,9 +171,7 @@ header p {
     font-size: 23px;
 }
 
-.channel-info {
-    flex: 1;
-}
+.channel-info { flex: 1; }
 
 .channel-info strong {
     display: block;
@@ -233,9 +226,7 @@ header p {
     flex-direction: column;
 }
 
-.viewer.active {
-    display: flex;
-}
+.viewer.active { display: flex; }
 
 .progress-track {
     display: flex;
@@ -264,9 +255,7 @@ header p {
     padding: 8px 15px 15px;
 }
 
-.viewer-user {
-    flex: 1;
-}
+.viewer-user { flex: 1; }
 
 .viewer-user strong {
     display: block;
@@ -283,8 +272,9 @@ header p {
     color: white;
     border: 0;
     background: transparent;
-    font-size: 28px;
+    font-size: 30px;
     cursor: pointer;
+    padding: 5px 10px;
 }
 
 .viewer-content {
@@ -449,21 +439,21 @@ header p {
     </a>
 </nav>
 
-<!-- FULL SCREEN STATUS VIEWER -->
-
 <div class="viewer" id="viewer">
 
     <div class="progress-track" id="progressTrack"></div>
 
     <div class="viewer-header">
+
+        <button class="close-viewer"
+                onclick="closeStatus()"
+                aria-label="Back to Updates">←</button>
+
         <div class="viewer-user">
             <strong id="viewerUsername"></strong>
             <small>ChatUp Status</small>
         </div>
 
-        <button class="close-viewer"
-                onclick="closeStatus()"
-                aria-label="Close">×</button>
     </div>
 
     <div class="viewer-content" id="viewerContent"></div>
@@ -589,6 +579,8 @@ function closeStatus() {
 
     if (video) {
         video.pause();
+        video.removeAttribute("src");
+        video.load();
     }
 }
 </script>
