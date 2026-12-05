@@ -191,7 +191,7 @@ header a {
     margin-top: 8px;
 }
 
-/* WHATSAPP-STYLE COMPOSER */
+/* MODERN COMPOSER */
 
 .composer {
     background: #111b21;
@@ -203,7 +203,11 @@ header a {
 .composer-row {
     display: flex;
     align-items: center;
-    gap: 7px;
+    gap: 8px;
+    background: #202c33;
+    border: 1px solid #34434a;
+    border-radius: 30px;
+    padding: 5px 7px;
 }
 
 .message-form {
@@ -212,18 +216,15 @@ header a {
     display: flex;
     align-items: center;
     gap: 5px;
-    background: #202c33;
-    border-radius: 30px;
-    padding: 4px 8px;
 }
 
 .icon-button {
     border: none;
     background: transparent;
     color: #aebac1;
-    font-size: 23px;
+    font-size: 22px;
     cursor: pointer;
-    padding: 7px;
+    padding: 8px;
     flex-shrink: 0;
 }
 
@@ -235,81 +236,120 @@ header a {
     background: transparent;
     color: white;
     font-size: 16px;
-    padding: 12px 3px;
+    padding: 12px 5px;
 }
 
 .message-input::placeholder { color: #aebac1; }
 
-.send-button, .mic-button {
-    width: 48px;
-    height: 48px;
+.send-button, .voice-button {
+    width: 44px;
+    height: 44px;
     border: none;
     border-radius: 50%;
     color: white;
     background: #1769ff;
-    font-size: 21px;
+    font-size: 22px;
     cursor: pointer;
     flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 
-.mic-button {
-    background: #20c66b;
-    color: #071b12;
-    font-size: 23px;
+.voice-button {
+    background: transparent;
+    color: #d5e0e5;
+    font-size: 22px;
 }
 
-.mic-button.recording {
+.voice-button.recording {
     background: #e5484d;
     color: white;
 }
 
-.tool-form { margin: 0; }
-
 .hidden-input { display: none; }
 
-.attachment-menu {
+.attachment-menu, .emoji-menu {
     display: none;
     background: #202c33;
     padding: 12px;
     margin: 8px 0;
-    border-radius: 12px;
+    border-radius: 14px;
     gap: 10px;
     flex-wrap: wrap;
 }
 
-.attachment-menu.show { display: flex; }
+.attachment-menu.show, .emoji-menu.show {
+    display: flex;
+}
 
 .attachment-option {
     display: inline-flex;
     align-items: center;
-    gap: 7px;
+    gap: 8px;
     background: #34434a;
     color: white;
     padding: 11px 14px;
     border-radius: 22px;
     cursor: pointer;
     font-size: 13px;
+    border: none;
 }
 
-.upload-send, .voice-send {
+.attachment-option:hover {
+    background: #43545c;
+}
+
+.coming-soon {
+    opacity: .55;
+    cursor: not-allowed;
+}
+
+.preview-panel {
+    display: none;
+    background: #202c33;
+    padding: 12px;
+    border-radius: 12px;
+    margin: 10px 0;
+}
+
+.preview-panel.show { display: block; }
+
+#imagePreview {
+    display: block;
+    max-width: 220px;
+    max-height: 220px;
+    border-radius: 10px;
+    margin-bottom: 10px;
+}
+
+#audioPreview {
+    width: 100%;
+    max-width: 280px;
+    margin-bottom: 10px;
+}
+
+.preview-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.upload-send, .cancel-preview {
     border: none;
-    background: #1769ff;
     color: white;
-    padding: 10px 15px;
+    padding: 10px 16px;
     border-radius: 22px;
     cursor: pointer;
 }
+
+.upload-send { background: #1769ff; }
+.cancel-preview { background: #43545c; }
 
 #fileStatus, #recordStatus {
     color: #aebac1;
     font-size: 12px;
     margin: 7px;
-}
-
-#preview {
-    width: 100%;
-    max-width: 250px;
-    margin: 8px 0;
 }
 
 .flash {
@@ -359,9 +399,9 @@ header a {
         padding: 5px;
     }
 
-    .send-button, .mic-button {
-        width: 43px;
-        height: 43px;
+    .send-button, .voice-button {
+        width: 41px;
+        height: 41px;
     }
 
     .message-input { font-size: 15px; }
@@ -450,13 +490,22 @@ header a {
 
         <div class="composer">
 
+            <!-- MAIN CONNECTED BAR -->
             <div class="composer-row">
 
-                <!-- TEXT MESSAGE FORM -->
+                <button type="button"
+                        class="icon-button"
+                        id="attachButton"
+                        title="Attachments">＋</button>
+
                 <form action="{{ url_for('send_message') }}"
                       method="POST"
                       class="message-form"
                       id="messageForm">
+
+                    <input type="hidden"
+                           name="recipient"
+                           value="{{ recipient['username'] }}">
 
                     <button type="button"
                             class="icon-button"
@@ -467,56 +516,35 @@ header a {
                            class="message-input"
                            id="messageInput"
                            name="message"
-                           placeholder="Message"
+                           placeholder="Message..."
                            maxlength="2000"
-                           autocomplete="off"
-                           required>
+                           autocomplete="off">
 
-                    <input type="hidden"
-                           name="recipient"
-                           value="{{ recipient['username'] }}">
-
-                    <button type="button"
-                            class="icon-button"
-                            id="attachButton"
-                            title="Attach">📎</button>
-
-                    <button type="button"
-                            class="icon-button"
-                            id="cameraButton"
-                            title="Camera"
-                            onclick="document.getElementById('cameraInput').click()">📷</button>
+                    <button type="submit"
+                            class="send-button"
+                            id="sendButton"
+                            title="Send message">↑</button>
                 </form>
 
-                <!-- CAMERA UPLOAD -->
-                <form action="{{ url_for('send_media') }}"
-                      method="POST"
-                      enctype="multipart/form-data"
-                      id="cameraForm"
-                      class="tool-form">
-
-                    <input type="hidden" name="recipient"
-                           value="{{ recipient['username'] }}">
-                    <input type="hidden" name="message" value="">
-
-                    <input type="file"
-                           name="picture"
-                           id="cameraInput"
-                           class="hidden-input"
-                           accept="image/*"
-                           capture="environment">
-                </form>
-
-                <!-- MICROPHONE -->
                 <button type="button"
-                        class="mic-button"
+                        class="voice-button"
                         id="recordButton"
-                        title="Record voice">🎙</button>
+                        title="Record voice note">
+                    <svg width="23" height="23" viewBox="0 0 24 24"
+                         fill="none" stroke="currentColor"
+                         stroke-width="2" stroke-linecap="round">
+                        <path d="M3 10v4"/>
+                        <path d="M7 6v12"/>
+                        <path d="M11 3v18"/>
+                        <path d="M15 7v10"/>
+                        <path d="M19 10v4"/>
+                    </svg>
+                </button>
 
             </div>
 
-            <!-- EMOJI PICKER -->
-            <div class="attachment-menu" id="emojiMenu">
+            <!-- EMOJI MENU -->
+            <div class="emoji-menu" id="emojiMenu">
                 {% for emoji in ["😀","😂","😍","🥰","😎","😭","🙏","❤️","👍","🔥","🎉","💙"] %}
                     <button type="button"
                             class="icon-button emoji-choice">{{ emoji }}</button>
@@ -524,53 +552,134 @@ header a {
             </div>
 
             <!-- ATTACHMENT MENU -->
+            <div class="attachment-menu" id="attachmentMenu">
+
+                <label class="attachment-option">
+                    🖼️ Photos
+                    <input type="file"
+                           id="pictureInput"
+                           class="hidden-input"
+                           accept="image/*">
+                </label>
+
+                <label class="attachment-option">
+                    📷 Camera
+                    <input type="file"
+                           id="cameraInput"
+                           class="hidden-input"
+                           accept="image/*"
+                           capture="environment">
+                </label>
+
+                <label class="attachment-option coming-soon"
+                       title="Document sharing is not yet connected">
+                    📄 Documents
+                </label>
+
+                <label class="attachment-option coming-soon"
+                       title="Video sharing is not yet connected">
+                    🎬 Videos
+                </label>
+
+                <label class="attachment-option">
+                    🎵 Audio
+                    <input type="file"
+                           id="audioInput"
+                           class="hidden-input"
+                           accept="audio/*">
+                </label>
+
+                <button type="button"
+                        class="attachment-option coming-soon"
+                        title="Location sharing is not yet connected">
+                    📍 Location
+                </button>
+
+            </div>
+
+            <!-- PHOTO / AUDIO UPLOAD FORM -->
             <form action="{{ url_for('send_media') }}"
                   method="POST"
                   enctype="multipart/form-data"
                   id="mediaForm">
 
-                <input type="hidden" name="recipient"
+                <input type="hidden"
+                       name="recipient"
                        value="{{ recipient['username'] }}">
-                <input type="hidden" name="message" value="">
 
-                <div class="attachment-menu" id="attachmentMenu">
+                <input type="hidden"
+                       name="message"
+                       value="">
 
-                    <label class="attachment-option">
-                        📷 Picture
-                        <input type="file"
-                               name="picture"
-                               id="pictureInput"
-                               class="hidden-input"
-                               accept="image/jpeg,image/png,image/webp,image/gif">
-                    </label>
+                <input type="file"
+                       name="picture"
+                       id="mediaPicture"
+                       class="hidden-input">
 
-                    <label class="attachment-option">
-                        🎵 Voice file
-                        <input type="file"
-                               name="voice"
-                               id="voiceInput"
-                               class="hidden-input"
-                               accept="audio/*">
-                    </label>
+                <input type="file"
+                       name="voice"
+                       id="mediaVoice"
+                       class="hidden-input">
 
-                    <span id="fileStatus"></span>
-
-                    <button type="submit"
-                            class="upload-send"
-                            id="uploadButton"
-                            hidden>Send</button>
-                </div>
             </form>
 
-            <!-- VOICE RECORDING FORM -->
+            <!-- CAMERA UPLOAD FORM -->
+            <form action="{{ url_for('send_media') }}"
+                  method="POST"
+                  enctype="multipart/form-data"
+                  id="cameraForm">
+
+                <input type="hidden"
+                       name="recipient"
+                       value="{{ recipient['username'] }}">
+
+                <input type="hidden"
+                       name="message"
+                       value="">
+
+                <input type="file"
+                       name="picture"
+                       id="cameraUpload"
+                       class="hidden-input">
+
+            </form>
+
+            <!-- PREVIEW BEFORE SENDING -->
+            <div class="preview-panel" id="previewPanel">
+
+                <div id="fileStatus">Ready to send</div>
+
+                <img id="imagePreview" alt="Picture preview" hidden>
+
+                <audio id="audioPreview" controls hidden></audio>
+
+                <div class="preview-actions">
+                    <button type="button"
+                            class="upload-send"
+                            id="sendPreview">
+                        Send
+                    </button>
+
+                    <button type="button"
+                            class="cancel-preview"
+                            id="cancelPreview">
+                        Cancel
+                    </button>
+                </div>
+            </div>
+
+            <!-- VOICE RECORDING -->
             <form action="{{ url_for('send_media') }}"
                   method="POST"
                   enctype="multipart/form-data"
                   id="voiceForm">
 
-                <input type="hidden" name="recipient"
+                <input type="hidden"
+                       name="recipient"
                        value="{{ recipient['username'] }}">
-                <input type="hidden" name="message"
+
+                <input type="hidden"
+                       name="message"
                        value="Voice note">
 
                 <input type="file"
@@ -581,12 +690,17 @@ header a {
 
                 <div id="recordStatus"></div>
 
-                <audio id="preview" controls hidden></audio>
+                <audio id="recordingPreview" controls hidden
+                       style="width:100%;max-width:280px;margin:8px 0">
+                </audio>
 
                 <button type="submit"
-                        class="voice-send"
+                        class="upload-send"
                         id="sendVoice"
-                        hidden>Send voice note</button>
+                        hidden>
+                    Send voice note
+                </button>
+
             </form>
 
         </div>
@@ -621,14 +735,26 @@ if (messagesBox) {
     messagesBox.scrollTop = messagesBox.scrollHeight;
 }
 
-// Emoji picker
+// MAIN ELEMENTS
+const attachButton = document.getElementById("attachButton");
+const attachmentMenu = document.getElementById("attachmentMenu");
 const emojiButton = document.getElementById("emojiButton");
 const emojiMenu = document.getElementById("emojiMenu");
 const messageInput = document.getElementById("messageInput");
 
+// ATTACHMENT MENU
+if (attachButton) {
+    attachButton.addEventListener("click", () => {
+        attachmentMenu.classList.toggle("show");
+        emojiMenu.classList.remove("show");
+    });
+}
+
+// EMOJI MENU
 if (emojiButton) {
     emojiButton.addEventListener("click", () => {
         emojiMenu.classList.toggle("show");
+        attachmentMenu.classList.remove("show");
     });
 }
 
@@ -639,73 +765,141 @@ document.querySelectorAll(".emoji-choice").forEach(button => {
     });
 });
 
-// Attachment menu
-const attachButton = document.getElementById("attachButton");
-const attachmentMenu = document.getElementById("attachmentMenu");
-
-if (attachButton) {
-    attachButton.addEventListener("click", () => {
-        attachmentMenu.classList.toggle("show");
-        emojiMenu.classList.remove("show");
-    });
-}
-
-// Camera upload
-const cameraInput = document.getElementById("cameraInput");
-
-if (cameraInput) {
-    cameraInput.addEventListener("change", () => {
-        if (cameraInput.files.length) {
-            document.getElementById("cameraForm").requestSubmit();
-        }
-    });
-}
-
-// Attachment selection
+// FILE PREVIEW ELEMENTS
 const pictureInput = document.getElementById("pictureInput");
-const voiceInput = document.getElementById("voiceInput");
+const cameraInput = document.getElementById("cameraInput");
+const audioInput = document.getElementById("audioInput");
+
+const mediaPicture = document.getElementById("mediaPicture");
+const mediaVoice = document.getElementById("mediaVoice");
+const cameraUpload = document.getElementById("cameraUpload");
+
+const previewPanel = document.getElementById("previewPanel");
+const imagePreview = document.getElementById("imagePreview");
+const audioPreview = document.getElementById("audioPreview");
 const fileStatus = document.getElementById("fileStatus");
-const uploadButton = document.getElementById("uploadButton");
 
-if (pictureInput && voiceInput) {
-    pictureInput.addEventListener("change", () => {
-        if (pictureInput.files.length) {
-            voiceInput.value = "";
-            fileStatus.textContent = pictureInput.files[0].name;
-            uploadButton.hidden = false;
-        }
-    });
+const sendPreview = document.getElementById("sendPreview");
+const cancelPreview = document.getElementById("cancelPreview");
 
-    voiceInput.addEventListener("change", () => {
-        if (voiceInput.files.length) {
-            pictureInput.value = "";
-            fileStatus.textContent = voiceInput.files[0].name;
-            uploadButton.hidden = false;
-        }
-    });
+const mediaForm = document.getElementById("mediaForm");
+const cameraForm = document.getElementById("cameraForm");
+
+let pendingForm = null;
+let previewURL = null;
+
+function clearPreview() {
+    if (previewURL) {
+        URL.revokeObjectURL(previewURL);
+        previewURL = null;
+    }
+
+    previewPanel.classList.remove("show");
+    imagePreview.hidden = true;
+    audioPreview.hidden = true;
+    imagePreview.removeAttribute("src");
+    audioPreview.removeAttribute("src");
+
+    pendingForm = null;
+
+    pictureInput.value = "";
+    cameraInput.value = "";
+    audioInput.value = "";
+
+    mediaPicture.value = "";
+    mediaVoice.value = "";
+    cameraUpload.value = "";
 }
 
-// Voice recording
+function showFilePreview(file, type, form) {
+    clearPreview();
+
+    if (!file) return;
+
+    pendingForm = form;
+    previewURL = URL.createObjectURL(file);
+
+    fileStatus.textContent = file.name;
+
+    if (type === "image") {
+        imagePreview.src = previewURL;
+        imagePreview.hidden = false;
+    } else {
+        audioPreview.src = previewURL;
+        audioPreview.hidden = false;
+    }
+
+    previewPanel.classList.add("show");
+    attachmentMenu.classList.remove("show");
+}
+
+// GALLERY PHOTO
+pictureInput.addEventListener("change", () => {
+    const file = pictureInput.files[0];
+    if (!file) return;
+
+    mediaPicture.files = pictureInput.files;
+    showFilePreview(file, "image", mediaForm);
+});
+
+// CAMERA PHOTO
+cameraInput.addEventListener("change", () => {
+    const file = cameraInput.files[0];
+    if (!file) return;
+
+    cameraUpload.files = cameraInput.files;
+    showFilePreview(file, "image", cameraForm);
+});
+
+// AUDIO FILE
+audioInput.addEventListener("change", () => {
+    const file = audioInput.files[0];
+    if (!file) return;
+
+    mediaVoice.files = audioInput.files;
+    showFilePreview(file, "audio", mediaForm);
+});
+
+// SEND SELECTED FILE
+sendPreview.addEventListener("click", () => {
+    if (!pendingForm) return;
+
+    sendPreview.disabled = true;
+    sendPreview.textContent = "Sending...";
+
+    pendingForm.requestSubmit();
+});
+
+// CANCEL PREVIEW
+cancelPreview.addEventListener("click", () => {
+    clearPreview();
+    sendPreview.disabled = false;
+    sendPreview.textContent = "Send";
+});
+
+// VOICE RECORDING
 const recordButton = document.getElementById("recordButton");
 const recordStatus = document.getElementById("recordStatus");
-const preview = document.getElementById("preview");
+const recordingPreview = document.getElementById("recordingPreview");
 const recordedVoice = document.getElementById("recordedVoice");
 const sendVoice = document.getElementById("sendVoice");
 
 let recorder = null;
 let audioChunks = [];
 let microphoneStream = null;
+let recordingURL = null;
 
 if (recordButton) {
     recordButton.addEventListener("click", async () => {
 
         if (!recorder || recorder.state === "inactive") {
+
             try {
                 if (!navigator.mediaDevices ||
                     !navigator.mediaDevices.getUserMedia ||
                     !window.MediaRecorder) {
                     recordStatus.textContent =
-                        "Voice recording is not supported here.";
+                        "Voice recording is not supported in this browser.";
                     return;
                 }
 
@@ -722,6 +916,8 @@ if (recordButton) {
                     mimeType = "audio/webm";
                 } else if (MediaRecorder.isTypeSupported("audio/ogg")) {
                     mimeType = "audio/ogg";
+                } else if (MediaRecorder.isTypeSupported("audio/mp4")) {
+                    mimeType = "audio/mp4";
                 }
 
                 recorder = new MediaRecorder(
@@ -754,8 +950,14 @@ if (recordButton) {
                     transfer.items.add(file);
                     recordedVoice.files = transfer.files;
 
-                    preview.src = URL.createObjectURL(blob);
-                    preview.hidden = false;
+                    if (recordingURL) {
+                        URL.revokeObjectURL(recordingURL);
+                    }
+
+                    recordingURL = URL.createObjectURL(blob);
+                    recordingPreview.src = recordingURL;
+                    recordingPreview.hidden = false;
+
                     sendVoice.hidden = false;
 
                     recordStatus.textContent =
@@ -765,15 +967,22 @@ if (recordButton) {
                         track.stop();
                     });
 
-                    recordButton.textContent = "🎙 Record again";
+                    recordButton.innerHTML = "↻";
                     recordButton.classList.remove("recording");
+                    recordButton.title = "Record again";
                 };
 
                 recorder.start();
 
-                recordButton.textContent = "⏹ Stop";
+                recordButton.textContent = "■";
                 recordButton.classList.add("recording");
-                recordStatus.textContent = "Recording...";
+                recordButton.title = "Stop recording";
+
+                recordStatus.textContent = "Recording voice note...";
+
+                recordingPreview.hidden = true;
+                sendVoice.hidden = true;
+                recordedVoice.value = "";
 
             } catch (error) {
                 recordStatus.textContent =
