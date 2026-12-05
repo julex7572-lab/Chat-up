@@ -7,108 +7,122 @@
 <title>ChatUp - Chat, Have Fun!</title>
 
 <style>
-* { box-sizing: border-box; }
+* {
+    box-sizing: border-box;
+}
 
 body {
     margin: 0;
     font-family: Arial, sans-serif;
-    background: #f4f7fb;
-    color: #172033;
+    background: #03130b;
+    color: white;
     padding-bottom: 85px;
 }
 
+/* HEADER */
+
 header {
-    background: #1769ff;
-    color: white;
-    padding: 18px 16px 10px;
+    background: #052b15;
+    padding: 18px 16px;
     position: sticky;
     top: 0;
     z-index: 10;
+    border-bottom: 1px solid #14552b;
 }
 
 .top-row {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 18px;
 }
 
 .logo {
     font-size: 26px;
     font-weight: bold;
+    color: #00e676;
+}
+
+.top-icons {
+    display: flex;
+    align-items: center;
+    gap: 18px;
 }
 
 .top-icons a {
     color: white;
     text-decoration: none;
-    font-size: 21px;
-    margin-left: 14px;
+    font-size: 23px;
 }
 
-.tabs {
+.videos-link {
     display: flex;
-    gap: 22px;
-    overflow-x: auto;
-    scrollbar-width: none;
+    flex-direction: column;
+    align-items: center;
+    font-size: 11px !important;
+    gap: 3px;
 }
 
-.tabs::-webkit-scrollbar { display: none; }
-
-.tab {
-    color: #dce8ff;
-    text-decoration: none;
-    font-size: 13px;
-    font-weight: bold;
-    padding: 10px 0;
-    white-space: nowrap;
+.videos-link span {
+    font-size: 23px;
 }
 
-.tab.active {
-    color: white;
-    border-bottom: 3px solid white;
-}
+/* SEARCH */
 
 .search {
     margin: 16px;
-    background: white;
+    background: #10291a;
     padding: 13px 15px;
     border-radius: 25px;
     display: flex;
     gap: 10px;
-    box-shadow: 0 2px 8px #00000008;
+    border: 1px solid #1c5930;
 }
 
 .search input {
     border: none;
     outline: none;
     width: 100%;
+    background: transparent;
+    color: white;
     font-size: 15px;
+}
+
+.search input::placeholder {
+    color: #9bb6a3;
 }
 
 .section-title {
     padding: 4px 16px 12px;
-    color: #1769ff;
+    color: #00e676;
     font-size: 14px;
     font-weight: bold;
 }
 
-.chat-list { background: white; }
+/* CHAT LIST */
+
+.chat-list {
+    background: #071b10;
+}
 
 .chat-item {
     display: flex;
     align-items: center;
     padding: 14px 16px;
-    border-bottom: 1px solid #eef1f6;
+    border-bottom: 1px solid #163522;
     text-decoration: none;
-    color: inherit;
+    color: white;
     gap: 12px;
+}
+
+.chat-item:hover {
+    background: #10291a;
 }
 
 .avatar {
     width: 52px;
     height: 52px;
     border-radius: 50%;
-    background: #dce8ff;
+    background: #14552b;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -116,7 +130,10 @@ header {
     flex-shrink: 0;
 }
 
-.chat-info { flex: 1; min-width: 0; }
+.chat-info {
+    flex: 1;
+    min-width: 0;
+}
 
 .chat-name {
     font-size: 16px;
@@ -126,7 +143,7 @@ header {
 
 .last-message {
     font-size: 13px;
-    color: #778195;
+    color: #a4b9aa;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
@@ -134,32 +151,36 @@ header {
 
 .chat-time {
     font-size: 11px;
-    color: #778195;
+    color: #9bb6a3;
 }
+
+/* EMPTY STATE */
 
 .empty {
     text-align: center;
     padding: 45px 20px;
-    color: #778195;
+    color: #a4b9aa;
     line-height: 1.7;
 }
 
 .empty strong {
     display: block;
-    color: #1769ff;
+    color: #00e676;
     font-size: 18px;
     margin-bottom: 8px;
 }
 
 .primary-button {
     display: inline-block;
-    background: #1769ff;
+    background: #00a84f;
     color: white;
     padding: 12px 20px;
     border-radius: 10px;
     text-decoration: none;
     margin: 5px;
 }
+
+/* NEW CHAT BUTTON */
 
 .new-chat {
     position: fixed;
@@ -168,45 +189,115 @@ header {
     width: 58px;
     height: 58px;
     border-radius: 18px;
-    background: #1769ff;
-    color: white;
+    background: #00c853;
+    color: #03130b;
     display: flex;
     justify-content: center;
     align-items: center;
     font-size: 28px;
     text-decoration: none;
-    box-shadow: 0 5px 15px #1769ff55;
+    box-shadow: 0 5px 15px #00c85355;
+    z-index: 15;
 }
+
+/* BOTTOM NAVIGATION */
 
 .bottom-nav {
     position: fixed;
     bottom: 0;
     left: 0;
     right: 0;
-    background: white;
+    background: #061b0e;
     display: flex;
     justify-content: space-around;
-    padding: 10px 0;
-    border-top: 1px solid #e7ebf2;
+    padding: 10px 0 max(10px, env(safe-area-inset-bottom));
+    border-top: 1px solid #1b4a2a;
     z-index: 20;
 }
 
-.bottom-nav a {
+.bottom-nav a,
+.bottom-nav button {
     text-decoration: none;
-    color: #778195;
+    color: #9bb6a3;
     text-align: center;
     font-size: 11px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-family: Arial, sans-serif;
+    min-width: 60px;
 }
 
 .bottom-nav span {
     display: block;
-    font-size: 21px;
+    font-size: 22px;
     margin-bottom: 4px;
 }
 
 .bottom-nav .selected {
-    color: #1769ff;
+    color: #00e676;
     font-weight: bold;
+}
+
+/* SETTINGS MENU */
+
+.settings-menu {
+    display: none;
+    position: fixed;
+    right: 12px;
+    bottom: 82px;
+    width: 220px;
+    background: #10291a;
+    border: 1px solid #267343;
+    border-radius: 14px;
+    padding: 12px;
+    z-index: 30;
+    box-shadow: 0 8px 25px #0009;
+}
+
+.settings-menu.show {
+    display: block;
+}
+
+.settings-title {
+    color: #00e676;
+    font-weight: bold;
+    padding: 8px;
+    border-bottom: 1px solid #28563a;
+    margin-bottom: 8px;
+}
+
+.settings-menu a {
+    display: block;
+    color: white;
+    text-decoration: none;
+    padding: 12px 8px;
+    border-radius: 8px;
+}
+
+.settings-menu a:hover {
+    background: #1b4028;
+}
+
+.logout-link {
+    color: #ff7777 !important;
+}
+
+.flash {
+    background: #14552b;
+    padding: 12px;
+    margin: 10px;
+    border-radius: 8px;
+}
+
+@media(max-width: 500px) {
+    .logo {
+        font-size: 23px;
+    }
+
+    .top-icons {
+        gap: 14px;
+    }
 }
 </style>
 </head>
@@ -215,32 +306,41 @@ header {
 
 <header>
     <div class="top-row">
-        <div class="logo">💬 ChatUp</div>
+
+        <div class="logo">ChatUp</div>
 
         <div class="top-icons">
+
             <a href="#search" aria-label="Search">🔍</a>
 
             {% if logged_in %}
             <a href="{{ url_for('chat') }}" aria-label="Messages">✉️</a>
-            <a href="{{ url_for('logout') }}" aria-label="Logout">↪</a>
             {% else %}
-            <a href="{{ url_for('login') }}">✉️</a>
-            <a href="{{ url_for('signup') }}">⋮</a>
+            <a href="{{ url_for('login') }}" aria-label="Login">✉️</a>
             {% endif %}
+
+            <a class="videos-link"
+               href="{{ url_for('shorts') if logged_in else url_for('login') }}"
+               aria-label="Videos">
+                <span>▶️</span>
+                Videos
+            </a>
+
         </div>
     </div>
-
-    <nav class="tabs">
-        <a class="tab active" href="/">CHATS</a>
-        <a class="tab" href="/status">STATUS</a>
-        <a class="tab" href="#calls">CALLS</a>
-        <a class="tab" href="#channels">CHANNELS</a>
-        <a class="tab" href="{{ url_for('shorts') if logged_in else url_for('login') }}">VIDEOS</a>
-    </nav>
 </header>
+
+{% with alerts = get_flashed_messages() %}
+    {% for alert in alerts %}
+        <div class="flash">{{ alert }}</div>
+    {% endfor %}
+{% endwith %}
+
+<!-- SEARCH -->
 
 <div class="search" id="search">
     <span>🔍</span>
+
     <input
         type="search"
         id="chatSearch"
@@ -251,6 +351,8 @@ header {
 
 <div class="section-title">YOUR CONVERSATIONS</div>
 
+<!-- CHAT LIST -->
+
 <div class="chat-list" id="chatList">
 
 {% if logged_in %}
@@ -258,12 +360,14 @@ header {
     {% if chats %}
 
         {% for person in chats %}
+
         <a class="chat-item"
            href="{{ url_for('chat') }}?with={{ person['username']|urlencode }}">
 
             <div class="avatar">👤</div>
 
             <div class="chat-info">
+
                 <div class="chat-name">
                     {{ person['username'] }}
                 </div>
@@ -271,6 +375,7 @@ header {
                 <div class="last-message">
                     {{ person['last_message'] or 'Start a conversation' }}
                 </div>
+
             </div>
 
             <div class="chat-time">
@@ -278,19 +383,16 @@ header {
             </div>
 
         </a>
+
         {% endfor %}
 
     {% else %}
 
         <div class="empty">
-            <strong>Welcome to ChatUp, {{ username }}! 💙</strong>
+            <strong>Welcome to ChatUp, {{ username }}! 💚</strong>
             You are ready to start chatting.
             <br>
             There are no other users yet.
-            <br><br>
-            <a class="primary-button" href="{{ url_for('signup') }}">
-                Invite a friend
-            </a>
         </div>
 
     {% endif %}
@@ -298,10 +400,11 @@ header {
 {% else %}
 
     <div class="empty">
-        <strong>Welcome to ChatUp! 💙</strong>
+
+        <strong>Welcome to ChatUp! 💚</strong>
+
         Chat, connect and have fun.
-        <br>
-        Create an account or log in to get started.
+
         <br><br>
 
         <a class="primary-button" href="{{ url_for('signup') }}">
@@ -311,11 +414,14 @@ header {
         <a class="primary-button" href="{{ url_for('login') }}">
             Log In
         </a>
+
     </div>
 
 {% endif %}
 
 </div>
+
+<!-- NEW CHAT BUTTON -->
 
 {% if logged_in %}
 <a class="new-chat"
@@ -323,38 +429,98 @@ header {
    aria-label="Start a new chat">＋</a>
 {% endif %}
 
+<!-- SETTINGS MENU -->
+
+<div class="settings-menu" id="settingsMenu">
+
+    <div class="settings-title">
+        ⚙️ Settings
+    </div>
+
+    {% if logged_in %}
+    <a href="{{ url_for('logout') }}" class="logout-link">
+        ↪ Log out
+    </a>
+    {% else %}
+    <a href="{{ url_for('login') }}">
+        👤 Log in
+    </a>
+    {% endif %}
+
+</div>
+
+<!-- BOTTOM NAVIGATION -->
+
 <nav class="bottom-nav">
+
     <a class="selected" href="/">
-        <span>💬</span>Chats
+        <span>💬</span>
+        Chats
     </a>
 
     <a href="/status">
-        <span>⭕</span>Status
+        <span>⭕</span>
+        Updates
     </a>
 
     <a href="#calls">
-        <span>📞</span>Calls
+        <span>📞</span>
+        Calls
     </a>
 
-    <a href="#channels">
-        <span>📢</span>Channels
-    </a>
+    <button type="button"
+            id="settingsButton"
+            aria-label="Settings">
+        <span>⚙️</span>
+        Settings
+    </button>
 
-    <a href="{{ url_for('logout') if logged_in else url_for('login') }}">
-        <span>👤</span>{{ 'Logout' if logged_in else 'Profile' }}
-    </a>
 </nav>
 
 <script>
 function filterChats() {
+
     const query = document
         .getElementById("chatSearch")
         .value.toLowerCase();
 
     document.querySelectorAll(".chat-item").forEach(function(item) {
+
         const text = item.innerText.toLowerCase();
-        item.style.display = text.includes(query) ? "flex" : "none";
+
+        item.style.display =
+            text.includes(query) ? "flex" : "none";
+
     });
+}
+
+/* SETTINGS MENU */
+
+const settingsButton =
+    document.getElementById("settingsButton");
+
+const settingsMenu =
+    document.getElementById("settingsMenu");
+
+if (settingsButton && settingsMenu) {
+
+    settingsButton.addEventListener("click", function() {
+
+        settingsMenu.classList.toggle("show");
+
+    });
+
+    document.addEventListener("click", function(event) {
+
+        if (
+            !settingsMenu.contains(event.target) &&
+            !settingsButton.contains(event.target)
+        ) {
+            settingsMenu.classList.remove("show");
+        }
+
+    });
+
 }
 </script>
 
