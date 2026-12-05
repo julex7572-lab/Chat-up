@@ -46,20 +46,40 @@ UPLOAD_ROOT = os.path.join(
 VIDEO_FOLDER = os.path.join(UPLOAD_ROOT, "videos")
 IMAGE_FOLDER = os.path.join(UPLOAD_ROOT, "images")
 VOICE_FOLDER = os.path.join(UPLOAD_ROOT, "voices")
+DOCUMENT_FOLDER = os.path.join(UPLOAD_ROOT, "documents")
 STATUS_FOLDER = os.path.join(UPLOAD_ROOT, "statuses")
 
 for folder in (
     VIDEO_FOLDER,
     IMAGE_FOLDER,
     VOICE_FOLDER,
+    DOCUMENT_FOLDER,
     STATUS_FOLDER
 ):
     os.makedirs(folder, exist_ok=True)
 
 
 ALLOWED_VIDEO = {"mp4", "webm", "mov"}
-ALLOWED_IMAGE = {"jpg", "jpeg", "png", "webp", "gif"}
-ALLOWED_AUDIO = {"webm", "ogg", "mp3", "wav", "m4a", "mp4"}
+
+ALLOWED_IMAGE = {
+    "jpg", "jpeg", "png", "webp", "gif"
+}
+
+ALLOWED_AUDIO = {
+    "webm", "ogg", "mp3", "wav", "m4a", "mp4"
+}
+
+ALLOWED_DOCUMENT = {
+    "pdf",
+    "doc",
+    "docx",
+    "txt",
+    "xls",
+    "xlsx",
+    "ppt",
+    "pptx",
+    "csv"
+}
 
 
 # Create database tables
@@ -119,6 +139,15 @@ def get_private_recipient(username):
 
     finally:
         db.close()
+
+
+def chat_redirect(username):
+    return redirect(
+        url_for(
+            "chat",
+            **{"with": username}
+        )
+    )
 
 
 # =========================
@@ -471,12 +500,7 @@ def send_message():
 
         flash("Enter a message of up to 2000 characters.")
 
-        return redirect(
-            url_for(
-                "chat",
-                **{"with": recipient_username}
-            )
-        )
+        return chat_redirect(recipient_username)
 
     recipient = get_private_recipient(recipient_username)
 
@@ -514,16 +538,11 @@ def send_message():
     finally:
         db.close()
 
-    return redirect(
-        url_for(
-            "chat",
-            **{"with": recipient_username}
-        )
-    )
+    return chat_redirect(recipient_username)
 
 
 # =========================
-# SEND PICTURE OR VOICE NOTE
+# SEND CHAT ATTACHMENTS
 # =========================
 
 @app.route("/send-media", methods=["POST"])
@@ -540,42 +559,67 @@ def send_media():
         "message", ""
     ).strip()
 
+    if len(message) > 2000:
+        flash("Message is too long.")
+        return chat_redirect(recipient_username)
+
     recipient = get_private_recipient(recipient_username)
 
     if not recipient:
         flash("User not found.")
         return redirect(url_for("home"))
 
-    image_file = request.files.get("picture")
-    audio_file = request.files.get("voice")
-
-    has_image = bool(image_file and image_file.filename)
-    has_audio = bool(audio_file and audio_file.filename)
-
-    if has_image == has_audio:
-
-        flash("Choose one picture or one voice note.")
-
-        return redirect(
-            url_for(
-                "chat",
-                **{"with": recipient_username}
-            )
+    # Supported attachment fields
+    uploads = [
+        (
+            "picture",
+            IMAGE_FOLDER,
+            ALLOWED_IMAGE,
+            "image"
+        ),
+        (
+            "voice",
+            VOICE_FOLDER,
+            ALLOWED_AUDIO,
+            "audio"
+        ),
+        (
+            "document",
+            DOCUMENT_FOLDER,
+            ALLOWED_DOCUMENT,
+            "document"
+        ),
+        (
+            "video",
+            VIDEO_FOLDER,
+            ALLOWED_VIDEO,
+            "video"
         )
+    ]
 
-    if has_image:
+    selected = []
 
-        folder = IMAGE_FOLDER
-        allowed = ALLOWED_IMAGE
-        media_type = "image"
-        upload = image_file
+    for field_name, folder, allowed, media_type in uploads:
 
-    else:
+        uploaded_file = request.files.get(field_name)
 
-        folder = VOICE_FOLDER
-        allowed = ALLOWED_AUDIO
-        media_type = "audio"
-        upload = audio_file
+        if uploaded_file and uploaded_file.filename:
+            selected.append(
+                (
+                    uploaded_file,
+                    folder,
+                    allowed,
+                    media_type
+                )
+            )
+
+    if len(selected) != 1:
+
+        flash("Choose one attachment at a time.")
+
+        return chat_redirect(recipient_username)
+
+    upload, folder, allowed, media_type = selected[0]
 
     filename = save_upload(
         upload,
@@ -587,12 +631,7 @@ def send_media():
 
         flash("Unsupported file type.")
 
-        return redirect(
-            url_for(
-                "chat",
-                **{"with": recipient_username}
-            )
-        )
+        return chat_redirect(recipient_username)
 
     db = get_db()
 
@@ -644,16 +683,11 @@ def send_media():
     finally:
         db.close()
 
-    return redirect(
-        url_for(
-            "chat",
-            **{"with": recipient_username}
-        )
-    )
+    return chat_redirect(recipient_username)
 
 
 # =========================
-# VIEW CHAT UPLOADS
+# VIEW / DOWNLOAD CHAT FILES
 # =========================
 
 @app.route("/uploads/<media_type>/<filename>")
@@ -664,7 +698,9 @@ def view_upload(media_type, filename):
 
     folders = {
         "images": (IMAGE_FOLDER, "image"),
-        "voices": (VOICE_FOLDER, "audio")
+        "voices": (VOICE_FOLDER, "audio"),
+        "documents": (DOCUMENT_FOLDER, "document"),
+        "videos": (VIDEO_FOLDER, "video")
     }
 
     if media_type not in folders:
@@ -707,7 +743,11 @@ def view_upload(media_type, filename):
     if not attachment:
         return "Not found", 404
 
-    return send_from_directory(folder, filename)
+    return send_from_directory(
+        folder,
+        filename,
+        as_attachment=(expected_type == "document")
+    )
 
 
 # =========================
@@ -724,7 +764,6 @@ def status():
 
     try:
 
-        # Find expired status files.
         expired = db.execute(
             """
             SELECT filename
@@ -734,7 +773,6 @@ def status():
             """
         ).fetchall()
 
-        # Delete expired status records.
         db.execute(
             """
             DELETE FROM statuses
@@ -744,7 +782,6 @@ def status():
 
         db.commit()
 
-        # Delete the associated files.
         for item in expired:
 
             filename = item["filename"]
@@ -757,7 +794,6 @@ def status():
             if os.path.isfile(path):
                 os.remove(path)
 
-        # Get active status updates.
         statuses = db.execute(
             """
             SELECT
