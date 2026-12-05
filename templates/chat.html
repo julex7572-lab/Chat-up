@@ -27,15 +27,9 @@ header {
 
 .logo { font-size: 22px; font-weight: bold; }
 
-header a {
-    color: white;
-    text-decoration: none;
-}
+header a { color: white; text-decoration: none; }
 
-.container {
-    max-width: 1100px;
-    margin: auto;
-}
+.container { max-width: 1100px; margin: auto; }
 
 .layout {
     display: flex;
@@ -91,7 +85,7 @@ header a {
 }
 
 .contact-header {
-    height: 70px;
+    min-height: 70px;
     flex-shrink: 0;
     background: #202c33;
     display: flex;
@@ -101,7 +95,16 @@ header a {
     border-bottom: 1px solid #34434a;
 }
 
-.contact-info { flex: 1; }
+.back-link {
+    color: white;
+    text-decoration: none;
+    font-size: 30px;
+    font-weight: bold;
+    padding: 5px;
+    flex-shrink: 0;
+}
+
+.contact-info { flex: 1; min-width: 0; }
 
 .contact-info small {
     display: block;
@@ -190,8 +193,6 @@ header a {
     width: 250px;
     margin-top: 8px;
 }
-
-/* MODERN COMPOSER */
 
 .composer {
     background: #111b21;
@@ -296,9 +297,7 @@ header a {
     border: none;
 }
 
-.attachment-option:hover {
-    background: #43545c;
-}
+.attachment-option:hover { background: #43545c; }
 
 .coming-soon {
     opacity: .55;
@@ -445,7 +444,12 @@ header a {
     {% if recipient %}
 
         <div class="contact-header">
+            <a href="{{ url_for('home') }}"
+               class="back-link"
+               aria-label="Back to Chats">←</a>
+
             <div class="contact-avatar">👤</div>
+
             <div class="contact-info">
                 <strong>{{ recipient["username"] }}</strong>
                 <small>ChatUp conversation</small>
@@ -490,7 +494,6 @@ header a {
 
         <div class="composer">
 
-            <!-- MAIN CONNECTED BAR -->
             <div class="composer-row">
 
                 <button type="button"
@@ -522,7 +525,6 @@ header a {
 
                     <button type="submit"
                             class="send-button"
-                            id="sendButton"
                             title="Send message">↑</button>
                 </form>
 
@@ -543,7 +545,6 @@ header a {
 
             </div>
 
-            <!-- EMOJI MENU -->
             <div class="emoji-menu" id="emojiMenu">
                 {% for emoji in ["😀","😂","😍","🥰","😎","😭","🙏","❤️","👍","🔥","🎉","💙"] %}
                     <button type="button"
@@ -551,7 +552,6 @@ header a {
                 {% endfor %}
             </div>
 
-            <!-- ATTACHMENT MENU -->
             <div class="attachment-menu" id="attachmentMenu">
 
                 <label class="attachment-option">
@@ -597,7 +597,6 @@ header a {
 
             </div>
 
-            <!-- PHOTO / AUDIO UPLOAD FORM -->
             <form action="{{ url_for('send_media') }}"
                   method="POST"
                   enctype="multipart/form-data"
@@ -607,9 +606,7 @@ header a {
                        name="recipient"
                        value="{{ recipient['username'] }}">
 
-                <input type="hidden"
-                       name="message"
-                       value="">
+                <input type="hidden" name="message" value="">
 
                 <input type="file"
                        name="picture"
@@ -620,10 +617,8 @@ header a {
                        name="voice"
                        id="mediaVoice"
                        class="hidden-input">
-
             </form>
 
-            <!-- CAMERA UPLOAD FORM -->
             <form action="{{ url_for('send_media') }}"
                   method="POST"
                   enctype="multipart/form-data"
@@ -633,18 +628,14 @@ header a {
                        name="recipient"
                        value="{{ recipient['username'] }}">
 
-                <input type="hidden"
-                       name="message"
-                       value="">
+                <input type="hidden" name="message" value="">
 
                 <input type="file"
                        name="picture"
                        id="cameraUpload"
                        class="hidden-input">
-
             </form>
 
-            <!-- PREVIEW BEFORE SENDING -->
             <div class="preview-panel" id="previewPanel">
 
                 <div id="fileStatus">Ready to send</div>
@@ -656,19 +647,13 @@ header a {
                 <div class="preview-actions">
                     <button type="button"
                             class="upload-send"
-                            id="sendPreview">
-                        Send
-                    </button>
+                            id="sendPreview">Send</button>
 
                     <button type="button"
-                            class="cancel-preview"
-                            id="cancelPreview">
-                        Cancel
-                    </button>
+                            class="cancel-preview">Cancel</button>
                 </div>
             </div>
 
-            <!-- VOICE RECORDING -->
             <form action="{{ url_for('send_media') }}"
                   method="POST"
                   enctype="multipart/form-data"
@@ -700,7 +685,6 @@ header a {
                         hidden>
                     Send voice note
                 </button>
-
             </form>
 
         </div>
@@ -735,14 +719,12 @@ if (messagesBox) {
     messagesBox.scrollTop = messagesBox.scrollHeight;
 }
 
-// MAIN ELEMENTS
 const attachButton = document.getElementById("attachButton");
 const attachmentMenu = document.getElementById("attachmentMenu");
 const emojiButton = document.getElementById("emojiButton");
 const emojiMenu = document.getElementById("emojiMenu");
 const messageInput = document.getElementById("messageInput");
 
-// ATTACHMENT MENU
 if (attachButton) {
     attachButton.addEventListener("click", () => {
         attachmentMenu.classList.toggle("show");
@@ -750,7 +732,6 @@ if (attachButton) {
     });
 }
 
-// EMOJI MENU
 if (emojiButton) {
     emojiButton.addEventListener("click", () => {
         emojiMenu.classList.toggle("show");
@@ -765,7 +746,6 @@ document.querySelectorAll(".emoji-choice").forEach(button => {
     });
 });
 
-// FILE PREVIEW ELEMENTS
 const pictureInput = document.getElementById("pictureInput");
 const cameraInput = document.getElementById("cameraInput");
 const audioInput = document.getElementById("audioInput");
@@ -780,7 +760,7 @@ const audioPreview = document.getElementById("audioPreview");
 const fileStatus = document.getElementById("fileStatus");
 
 const sendPreview = document.getElementById("sendPreview");
-const cancelPreview = document.getElementById("cancelPreview");
+const cancelPreview = document.querySelector(".cancel-preview");
 
 const mediaForm = document.getElementById("mediaForm");
 const cameraForm = document.getElementById("cameraForm");
@@ -797,6 +777,7 @@ function clearPreview() {
     previewPanel.classList.remove("show");
     imagePreview.hidden = true;
     audioPreview.hidden = true;
+
     imagePreview.removeAttribute("src");
     audioPreview.removeAttribute("src");
 
@@ -809,17 +790,25 @@ function clearPreview() {
     mediaPicture.value = "";
     mediaVoice.value = "";
     cameraUpload.value = "";
+
+    sendPreview.disabled = false;
+    sendPreview.textContent = "Send";
 }
 
 function showFilePreview(file, type, form) {
-    clearPreview();
-
     if (!file) return;
+
+    if (previewURL) {
+        URL.revokeObjectURL(previewURL);
+    }
 
     pendingForm = form;
     previewURL = URL.createObjectURL(file);
 
     fileStatus.textContent = file.name;
+
+    imagePreview.hidden = true;
+    audioPreview.hidden = true;
 
     if (type === "image") {
         imagePreview.src = previewURL;
@@ -831,53 +820,71 @@ function showFilePreview(file, type, form) {
 
     previewPanel.classList.add("show");
     attachmentMenu.classList.remove("show");
+
+    sendPreview.disabled = false;
+    sendPreview.textContent = "Send";
 }
 
-// GALLERY PHOTO
 pictureInput.addEventListener("change", () => {
     const file = pictureInput.files[0];
     if (!file) return;
 
+    mediaVoice.value = "";
+    cameraUpload.value = "";
+
     mediaPicture.files = pictureInput.files;
+
     showFilePreview(file, "image", mediaForm);
 });
 
-// CAMERA PHOTO
 cameraInput.addEventListener("change", () => {
     const file = cameraInput.files[0];
     if (!file) return;
 
+    mediaPicture.value = "";
+    mediaVoice.value = "";
+
     cameraUpload.files = cameraInput.files;
+
     showFilePreview(file, "image", cameraForm);
 });
 
-// AUDIO FILE
 audioInput.addEventListener("change", () => {
     const file = audioInput.files[0];
     if (!file) return;
 
+    mediaPicture.value = "";
+    cameraUpload.value = "";
+
     mediaVoice.files = audioInput.files;
+
     showFilePreview(file, "audio", mediaForm);
 });
 
-// SEND SELECTED FILE
 sendPreview.addEventListener("click", () => {
     if (!pendingForm) return;
+
+    const form = pendingForm;
+
+    const hasPicture =
+        form.querySelector('input[name="picture"]')?.files.length > 0;
+
+    const hasVoice =
+        form.querySelector('input[name="voice"]')?.files.length > 0;
+
+    if (!hasPicture && !hasVoice) {
+        fileStatus.textContent = "Please select the file again.";
+        return;
+    }
 
     sendPreview.disabled = true;
     sendPreview.textContent = "Sending...";
 
-    pendingForm.requestSubmit();
+    form.requestSubmit();
 });
 
-// CANCEL PREVIEW
-cancelPreview.addEventListener("click", () => {
-    clearPreview();
-    sendPreview.disabled = false;
-    sendPreview.textContent = "Send";
-});
+cancelPreview.addEventListener("click", clearPreview);
 
-// VOICE RECORDING
 const recordButton = document.getElementById("recordButton");
 const recordStatus = document.getElementById("recordStatus");
 const recordingPreview = document.getElementById("recordingPreview");
