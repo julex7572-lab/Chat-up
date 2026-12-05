@@ -26,9 +26,7 @@ header {
 }
 
 .logo { font-size: 22px; font-weight: bold; }
-
 header a { color: white; text-decoration: none; }
-
 .container { max-width: 1100px; margin: auto; }
 
 .layout {
@@ -179,10 +177,10 @@ header a { color: white; text-decoration: none; }
     margin-top: 5px;
 }
 
-.message img {
+.message img, .message video {
     display: block;
     max-width: 100%;
-    max-height: 280px;
+    max-height: 300px;
     border-radius: 8px;
     margin-top: 8px;
 }
@@ -192,6 +190,13 @@ header a { color: white; text-decoration: none; }
     max-width: 100%;
     width: 250px;
     margin-top: 8px;
+}
+
+.file-link, .location-link {
+    display: inline-block;
+    color: #b9dcff;
+    margin-top: 8px;
+    overflow-wrap: anywhere;
 }
 
 .composer {
@@ -299,11 +304,6 @@ header a { color: white; text-decoration: none; }
 
 .attachment-option:hover { background: #43545c; }
 
-.coming-soon {
-    opacity: .55;
-    cursor: not-allowed;
-}
-
 .preview-panel {
     display: none;
     background: #202c33;
@@ -314,9 +314,9 @@ header a { color: white; text-decoration: none; }
 
 .preview-panel.show { display: block; }
 
-#imagePreview {
+#imagePreview, #videoPreview {
     display: block;
-    max-width: 220px;
+    max-width: 240px;
     max-height: 220px;
     border-radius: 10px;
     margin-bottom: 10px;
@@ -365,6 +365,12 @@ header a { color: white; text-decoration: none; }
     line-height: 1.7;
 }
 
+#locationStatus {
+    color: #aebac1;
+    font-size: 12px;
+    margin: 8px;
+}
+
 @media(max-width: 650px) {
     .layout {
         display: block;
@@ -390,7 +396,6 @@ header a { color: white; text-decoration: none; }
     }
 
     .message { max-width: 88%; }
-
     .composer { padding: 8px; }
 
     .icon-button {
@@ -474,14 +479,29 @@ header a { color: white; text-decoration: none; }
                     {% endif %}
 
                     {% if msg["attachment_filename"] %}
+
                         {% if msg["attachment_type"] == "image" %}
                             <img src="{{ url_for('view_upload', media_type='images', filename=msg['attachment_filename']) }}"
                                  alt="Shared picture">
+
                         {% elif msg["attachment_type"] == "audio" %}
                             <audio controls preload="metadata">
                                 <source src="{{ url_for('view_upload', media_type='voices', filename=msg['attachment_filename']) }}">
                             </audio>
+
+                        {% elif msg["attachment_type"] == "video" %}
+                            <video controls preload="metadata">
+                                <source src="{{ url_for('view_upload', media_type='videos', filename=msg['attachment_filename']) }}">
+                                Your browser cannot play this video.
+                            </video>
+
+                        {% elif msg["attachment_type"] == "document" %}
+                            <a class="file-link"
+                               href="{{ url_for('view_upload', media_type='documents', filename=msg['attachment_filename']) }}">
+                                📄 Download document
+                            </a>
                         {% endif %}
+
                     {% endif %}
 
                     <small>{{ msg["created_at"] }}</small>
@@ -554,49 +574,35 @@ header a { color: white; text-decoration: none; }
 
             <div class="attachment-menu" id="attachmentMenu">
 
-                <label class="attachment-option">
+                <label class="attachment-option" for="pictureInput">
                     🖼️ Photos
-                    <input type="file"
-                           id="pictureInput"
-                           class="hidden-input"
-                           accept="image/*">
                 </label>
 
-                <label class="attachment-option">
+                <label class="attachment-option" for="cameraInput">
                     📷 Camera
-                    <input type="file"
-                           id="cameraInput"
-                           class="hidden-input"
-                           accept="image/*"
-                           capture="environment">
                 </label>
 
-                <label class="attachment-option coming-soon"
-                       title="Document sharing is not yet connected">
+                <label class="attachment-option" for="documentInput">
                     📄 Documents
                 </label>
 
-                <label class="attachment-option coming-soon"
-                       title="Video sharing is not yet connected">
+                <label class="attachment-option" for="videoInput">
                     🎬 Videos
                 </label>
 
-                <label class="attachment-option">
+                <label class="attachment-option" for="audioInput">
                     🎵 Audio
-                    <input type="file"
-                           id="audioInput"
-                           class="hidden-input"
-                           accept="audio/*">
                 </label>
 
                 <button type="button"
-                        class="attachment-option coming-soon"
-                        title="Location sharing is not yet connected">
+                        class="attachment-option"
+                        id="locationButton">
                     📍 Location
                 </button>
 
             </div>
 
+            <!-- Photo, camera and audio form -->
             <form action="{{ url_for('send_media') }}"
                   method="POST"
                   enctype="multipart/form-data"
@@ -610,19 +616,30 @@ header a { color: white; text-decoration: none; }
 
                 <input type="file"
                        name="picture"
-                       id="mediaPicture"
-                       class="hidden-input">
+                       id="pictureInput"
+                       class="hidden-input"
+                       accept="image/*">
+
+                <input type="file"
+                       name="picture"
+                       id="cameraInput"
+                       class="hidden-input"
+                       accept="image/*"
+                       capture="environment"
+                       disabled>
 
                 <input type="file"
                        name="voice"
-                       id="mediaVoice"
-                       class="hidden-input">
+                       id="audioInput"
+                       class="hidden-input"
+                       accept="audio/*">
             </form>
 
+            <!-- Document form -->
             <form action="{{ url_for('send_media') }}"
                   method="POST"
                   enctype="multipart/form-data"
-                  id="cameraForm">
+                  id="documentForm">
 
                 <input type="hidden"
                        name="recipient"
@@ -631,16 +648,43 @@ header a { color: white; text-decoration: none; }
                 <input type="hidden" name="message" value="">
 
                 <input type="file"
-                       name="picture"
-                       id="cameraUpload"
-                       class="hidden-input">
+                       name="document"
+                       id="documentInput"
+                       class="hidden-input"
+                       accept=".pdf,.doc,.docx,.txt,.xls,.xlsx,.ppt,.pptx,.csv">
             </form>
 
+            <!-- Video form -->
+            <form action="{{ url_for('send_media') }}"
+                  method="POST"
+                  enctype="multipart/form-data"
+                  id="videoForm">
+
+                <input type="hidden"
+                       name="recipient"
+                       value="{{ recipient['username'] }}">
+
+                <input type="hidden" name="message" value="">
+
+                <input type="file"
+                       name="video"
+                       id="videoInput"
+                       class="hidden-input"
+                       accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov">
+            </form>
+
+            <!-- File preview -->
             <div class="preview-panel" id="previewPanel">
 
                 <div id="fileStatus">Ready to send</div>
 
                 <img id="imagePreview" alt="Picture preview" hidden>
+
+                <video id="videoPreview"
+                       controls
+                       hidden
+                       style="width:100%;max-width:280px">
+                </video>
 
                 <audio id="audioPreview" controls hidden></audio>
 
@@ -654,6 +698,9 @@ header a { color: white; text-decoration: none; }
                 </div>
             </div>
 
+            <div id="locationStatus"></div>
+
+            <!-- Voice recording form -->
             <form action="{{ url_for('send_media') }}"
                   method="POST"
                   enctype="multipart/form-data"
@@ -749,21 +796,21 @@ document.querySelectorAll(".emoji-choice").forEach(button => {
 const pictureInput = document.getElementById("pictureInput");
 const cameraInput = document.getElementById("cameraInput");
 const audioInput = document.getElementById("audioInput");
-
-const mediaPicture = document.getElementById("mediaPicture");
-const mediaVoice = document.getElementById("mediaVoice");
-const cameraUpload = document.getElementById("cameraUpload");
+const documentInput = document.getElementById("documentInput");
+const videoInput = document.getElementById("videoInput");
 
 const previewPanel = document.getElementById("previewPanel");
 const imagePreview = document.getElementById("imagePreview");
 const audioPreview = document.getElementById("audioPreview");
+const videoPreview = document.getElementById("videoPreview");
 const fileStatus = document.getElementById("fileStatus");
 
 const sendPreview = document.getElementById("sendPreview");
 const cancelPreview = document.querySelector(".cancel-preview");
 
 const mediaForm = document.getElementById("mediaForm");
-const cameraForm = document.getElementById("cameraForm");
+const documentForm = document.getElementById("documentForm");
+const videoForm = document.getElementById("videoForm");
 
 let pendingForm = null;
 let previewURL = null;
@@ -774,22 +821,26 @@ function clearPreview() {
         previewURL = null;
     }
 
-    previewPanel.classList.remove("show");
     imagePreview.hidden = true;
     audioPreview.hidden = true;
+    videoPreview.hidden = true;
 
     imagePreview.removeAttribute("src");
     audioPreview.removeAttribute("src");
+    videoPreview.removeAttribute("src");
+
+    videoPreview.load();
+    audioPreview.load();
+
+    previewPanel.classList.remove("show");
 
     pendingForm = null;
 
     pictureInput.value = "";
     cameraInput.value = "";
     audioInput.value = "";
-
-    mediaPicture.value = "";
-    mediaVoice.value = "";
-    cameraUpload.value = "";
+    documentInput.value = "";
+    videoInput.value = "";
 
     sendPreview.disabled = false;
     sendPreview.textContent = "Send";
@@ -805,17 +856,31 @@ function showFilePreview(file, type, form) {
     pendingForm = form;
     previewURL = URL.createObjectURL(file);
 
-    fileStatus.textContent = file.name;
-
     imagePreview.hidden = true;
     audioPreview.hidden = true;
+    videoPreview.hidden = true;
+
+    fileStatus.textContent = file.name;
 
     if (type === "image") {
         imagePreview.src = previewURL;
         imagePreview.hidden = false;
-    } else {
+    }
+
+    if (type === "audio") {
         audioPreview.src = previewURL;
         audioPreview.hidden = false;
+    }
+
+    if (type === "video") {
+        videoPreview.src = previewURL;
+        videoPreview.hidden = false;
+    }
+
+    if (type === "document") {
+        fileStatus.textContent =
+            "📄 " + file.name + " (" +
+            (file.size / 1024).toFixed(1) + " KB)";
     }
 
     previewPanel.classList.add("show");
@@ -829,11 +894,6 @@ pictureInput.addEventListener("change", () => {
     const file = pictureInput.files[0];
     if (!file) return;
 
-    mediaVoice.value = "";
-    cameraUpload.value = "";
-
-    mediaPicture.files = pictureInput.files;
-
     showFilePreview(file, "image", mediaForm);
 });
 
@@ -841,24 +901,28 @@ cameraInput.addEventListener("change", () => {
     const file = cameraInput.files[0];
     if (!file) return;
 
-    mediaPicture.value = "";
-    mediaVoice.value = "";
-
-    cameraUpload.files = cameraInput.files;
-
-    showFilePreview(file, "image", cameraForm);
+    showFilePreview(file, "image", mediaForm);
 });
 
 audioInput.addEventListener("change", () => {
     const file = audioInput.files[0];
     if (!file) return;
 
-    mediaPicture.value = "";
-    cameraUpload.value = "";
-
-    mediaVoice.files = audioInput.files;
-
     showFilePreview(file, "audio", mediaForm);
+});
+
+documentInput.addEventListener("change", () => {
+    const file = documentInput.files[0];
+    if (!file) return;
+
+    showFilePreview(file, "document", documentForm);
+});
+
+videoInput.addEventListener("change", () => {
+    const file = videoInput.files[0];
+    if (!file) return;
+
+    showFilePreview(file, "video", videoForm);
 });
 
 sendPreview.addEventListener("click", () => {
@@ -866,13 +930,10 @@ sendPreview.addEventListener("click", () => {
 
     const form = pendingForm;
 
-    const hasPicture =
-        form.querySelector('input[name="picture"]')?.files.length > 0;
+    const selectedFile = Array.from(form.querySelectorAll('input[type="file"]'))
+        .some(input => input.files && input.files.length > 0);
 
-    const hasVoice =
-        form.querySelector('input[name="voice"]')?.files.length > 0;
-
-    if (!hasPicture && !hasVoice) {
+    if (!selectedFile) {
         fileStatus.textContent = "Please select the file again.";
         return;
     }
@@ -884,6 +945,86 @@ sendPreview.addEventListener("click", () => {
 });
 
 cancelPreview.addEventListener("click", clearPreview);
+
+
+// =========================
+// LOCATION SHARING
+// =========================
+
+const locationButton = document.getElementById("locationButton");
+const locationStatus = document.getElementById("locationStatus");
+const messageForm = document.getElementById("messageForm");
+
+if (locationButton) {
+    locationButton.addEventListener("click", () => {
+
+        attachmentMenu.classList.remove("show");
+
+        if (!navigator.geolocation) {
+            locationStatus.textContent =
+                "Location is not supported by this browser.";
+            return;
+        }
+
+        if (!window.isSecureContext) {
+            locationStatus.textContent =
+                "Location sharing requires a secure HTTPS connection.";
+            return;
+        }
+
+        locationButton.disabled = true;
+        locationStatus.textContent =
+            "Waiting for location permission...";
+
+        navigator.geolocation.getCurrentPosition(
+            position => {
+
+                const latitude = position.coords.latitude;
+                const longitude = position.coords.longitude;
+
+                const mapURL =
+                    "https://www.google.com/maps?q=" +
+                    latitude + "," + longitude;
+
+                messageInput.value =
+                    "📍 My location: " + mapURL;
+
+                locationStatus.textContent =
+                    "Location ready. Tap Send to share it.";
+
+                locationButton.disabled = false;
+                messageInput.focus();
+            },
+
+            error => {
+
+                if (error.code === error.PERMISSION_DENIED) {
+                    locationStatus.textContent =
+                        "Location permission was denied.";
+                } else if (error.code === error.TIMEOUT) {
+                    locationStatus.textContent =
+                        "Location request timed out. Try again.";
+                } else {
+                    locationStatus.textContent =
+                        "Could not get your location. Try again.";
+                }
+
+                locationButton.disabled = false;
+            },
+
+            {
+                enableHighAccuracy: true,
+                timeout: 15000,
+                maximumAge: 0
+            }
+        );
+    });
+}
+
+
+// =========================
+// VOICE NOTE RECORDING
+// =========================
 
 const recordButton = document.getElementById("recordButton");
 const recordStatus = document.getElementById("recordStatus");
@@ -905,6 +1046,7 @@ if (recordButton) {
                 if (!navigator.mediaDevices ||
                     !navigator.mediaDevices.getUserMedia ||
                     !window.MediaRecorder) {
+
                     recordStatus.textContent =
                         "Voice recording is not supported in this browser.";
                     return;
@@ -974,7 +1116,7 @@ if (recordButton) {
                         track.stop();
                     });
 
-                    recordButton.innerHTML = "↻";
+                    recordButton.textContent = "↻";
                     recordButton.classList.remove("recording");
                     recordButton.title = "Record again";
                 };
