@@ -1,1 +1,214 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ChatUp - Add Friends</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #0b141a;
+    color: #e9edef;
+    font-family: Arial, sans-serif;
+}
+
+header {
+    background: #202c33;
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    position: sticky;
+    top: 0;
+}
+
+header a {
+    color: #25d366;
+    text-decoration: none;
+    font-size: 25px;
+}
+
+header h2 {
+    margin: 0;
+    font-size: 20px;
+}
+
+.container {
+    max-width: 650px;
+    margin: 25px auto;
+    padding: 15px;
+}
+
+.description {
+    color: #aebac1;
+    line-height: 1.5;
+}
+
+.search-box {
+    display: flex;
+    gap: 8px;
+    margin-top: 22px;
+}
+
+.search-box input {
+    flex: 1;
+    min-width: 0;
+    padding: 14px;
+    border: 1px solid #35434b;
+    border-radius: 8px;
+    background: #202c33;
+    color: white;
+    font-size: 15px;
+    outline: none;
+}
+
+.search-box button,
+.request-button {
+    background: #25d366;
+    color: #062b18;
+    border: none;
+    border-radius: 8px;
+    padding: 12px 16px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.request-link {
+    display: inline-block;
+    margin: 20px 0;
+    color: #25d366;
+    text-decoration: none;
+}
+
+.result {
+    background: #202c33;
+    padding: 15px;
+    border-radius: 10px;
+    margin-top: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.user-info {
+    min-width: 0;
+}
+
+.username {
+    font-weight: bold;
+    font-size: 16px;
+    overflow-wrap: anywhere;
+}
+
+.uid {
+    color: #8696a0;
+    font-size: 12px;
+    margin-top: 6px;
+    overflow-wrap: anywhere;
+}
+
+.empty {
+    background: #202c33;
+    padding: 20px;
+    border-radius: 10px;
+    color: #aebac1;
+    margin-top: 15px;
+    text-align: center;
+}
+
+.flash {
+    background: #263d32;
+    color: #b9f5ce;
+    padding: 12px;
+    border-radius: 8px;
+    margin-bottom: 12px;
+}
+
+@media(max-width: 420px) {
+    .result {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .request-button {
+        width: 100%;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <a href="{{ url_for('home') }}">←</a>
+    <h2>Add friends</h2>
+</header>
+
+<div class="container">
+
+    <p class="description">
+        Find people on ChatUp using their username, ChatUp UID,
+        or phone number. Phone numbers are not displayed in search results.
+    </p>
+
+    {% with messages = get_flashed_messages() %}
+        {% for message in messages %}
+            <div class="flash">{{ message }}</div>
+        {% endfor %}
+    {% endwith %}
+
+    <form class="search-box" method="POST"
+          action="{{ url_for('add_friends') }}">
+        <input
+            type="text"
+            name="search"
+            placeholder="Username, ChatUp UID or phone number"
+            value="{{ search_term or '' }}"
+            required
+        >
+        <button type="submit">Search</button>
+    </form>
+
+    <a class="request-link" href="{{ url_for('friend_requests') }}">
+        View friend requests →
+    </a>
+
+    {% if results %}
+        {% for person in results %}
+            <div class="result">
+                <div class="user-info">
+                    <div class="username">
+                        {{ person['username'] }}
+                    </div>
+
+                    <div class="uid">
+                        ChatUp UID: {{ person['uid'] or 'Not available' }}
+                    </div>
+                </div>
+
+                <form method="POST"
+                      action="{{ url_for('send_friend_request', target_id=person['id']) }}">
+                    <button class="request-button" type="submit">
+                        Send request
+                    </button>
+                </form>
+            </div>
+        {% endfor %}
+    {% elif search_term %}
+        <div class="empty">
+            No account found. Check the username, UID or phone number.
+        </div>
+    {% endif %}
+
+</div>
+
+</body>
+</html>
+
