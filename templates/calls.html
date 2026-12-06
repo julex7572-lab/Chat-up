@@ -7,9 +7,7 @@
 <title>ChatUp - Calls</title>
 
 <style>
-* {
-    box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
     margin: 0;
@@ -18,8 +16,6 @@ body {
     color: white;
     font-family: Arial, sans-serif;
 }
-
-/* HEADER */
 
 header {
     background: #052b15;
@@ -44,8 +40,6 @@ header {
     font-weight: bold;
 }
 
-/* INTRO */
-
 .intro {
     padding: 20px 16px 12px;
 }
@@ -61,8 +55,6 @@ header {
     color: #9bb6a3;
     font-size: 13px;
 }
-
-/* QUICK ACTIONS */
 
 .quick-actions {
     display: flex;
@@ -87,9 +79,7 @@ header {
     margin-bottom: 8px;
 }
 
-.action strong {
-    font-size: 13px;
-}
+.action strong { font-size: 13px; }
 
 .action small {
     display: block;
@@ -97,8 +87,6 @@ header {
     margin-top: 5px;
     font-size: 11px;
 }
-
-/* CALL HISTORY */
 
 .section-title {
     padding: 12px 16px;
@@ -108,9 +96,7 @@ header {
     border-bottom: 1px solid #163522;
 }
 
-.call-list {
-    background: #071b10;
-}
+.call-list { background: #071b10; }
 
 .call-item {
     display: flex;
@@ -154,17 +140,9 @@ header {
     color: #9bb6a3;
 }
 
-.missed {
-    color: #ff6b6b;
-}
-
-.incoming {
-    color: #00e676;
-}
-
-.outgoing {
-    color: #8ab4f8;
-}
+.missed { color: #ff6b6b; }
+.incoming { color: #00e676; }
+.outgoing { color: #8ab4f8; }
 
 .call-action {
     color: #00e676;
@@ -172,8 +150,6 @@ header {
     font-size: 23px;
     padding: 8px;
 }
-
-/* EMPTY HISTORY */
 
 .empty {
     text-align: center;
@@ -193,8 +169,6 @@ header {
     font-size: 17px;
     margin-bottom: 7px;
 }
-
-/* BOTTOM NAVIGATION */
 
 .bottom-nav {
     position: fixed;
@@ -227,7 +201,6 @@ header {
     color: #00e676;
     font-weight: bold;
 }
-
 </style>
 </head>
 
@@ -249,16 +222,18 @@ header {
 
 <div class="quick-actions">
 
-    <a class="action" href="{{ url_for('chat') }}">
+    <a class="action"
+       href="{{ url_for('call_select', type='voice') }}">
         <span class="icon">📞</span>
         <strong>Voice call</strong>
-        <small>Open a conversation</small>
+        <small>Choose a friend</small>
     </a>
 
-    <a class="action" href="{{ url_for('chat') }}">
+    <a class="action"
+       href="{{ url_for('call_select', type='video') }}">
         <span class="icon">📹</span>
         <strong>Video call</strong>
-        <small>Open a conversation</small>
+        <small>Choose a friend</small>
     </a>
 
 </div>
@@ -266,8 +241,6 @@ header {
 <div class="section-title">
     RECENT CALLS
 </div>
-
-<!-- CALL HISTORY -->
 
 <div class="call-list">
 
@@ -374,7 +347,7 @@ header {
         Calls
     </a>
 
-    <a href="{{ url_for('home') }}">
+    <a href="{{ url_for('privacy') }}">
         <span>⚙️</span>
         Settings
     </a>
@@ -383,4 +356,3 @@ header {
 
 </body>
 </html>
-
