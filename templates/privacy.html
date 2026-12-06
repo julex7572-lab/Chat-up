@@ -1,0 +1,141 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ChatUp - Privacy Settings</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    background: #0b141a;
+    color: #e9edef;
+    font-family: Arial, sans-serif;
+}
+
+header {
+    background: #202c33;
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+}
+
+header a {
+    color: #25d366;
+    text-decoration: none;
+    font-size: 25px;
+}
+
+header h2 {
+    margin: 0;
+    font-size: 20px;
+}
+
+.container {
+    max-width: 650px;
+    margin: 25px auto;
+    padding: 15px;
+}
+
+.setting {
+    background: #202c33;
+    padding: 18px;
+    border-radius: 10px;
+    margin-top: 15px;
+}
+
+.setting label {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.setting input {
+    width: 20px;
+    height: 20px;
+    accent-color: #25d366;
+}
+
+.description {
+    color: #aebac1;
+    line-height: 1.6;
+    font-size: 14px;
+    margin-top: 12px;
+}
+
+button {
+    width: 100%;
+    margin-top: 20px;
+    padding: 14px;
+    background: #25d366;
+    color: #062b18;
+    border: none;
+    border-radius: 8px;
+    font-weight: bold;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+.flash {
+    background: #263d32;
+    color: #b9f5ce;
+    padding: 12px;
+    border-radius: 8px;
+    margin-bottom: 12px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <a href="{{ url_for('home') }}">←</a>
+    <h2>Privacy settings</h2>
+</header>
+
+<div class="container">
+
+    {% with messages = get_flashed_messages() %}
+        {% for message in messages %}
+            <div class="flash">{{ message }}</div>
+        {% endfor %}
+    {% endwith %}
+
+    <p class="description">
+        Control how other ChatUp users can find your account.
+    </p>
+
+    <form method="POST" action="{{ url_for('privacy') }}">
+
+        <div class="setting">
+            <label>
+                <input
+                    type="checkbox"
+                    name="phone_search_enabled"
+                    value="1"
+                    {% if user['phone_search_enabled'] %}checked{% endif %}
+                >
+                Allow people to find me using my phone number
+            </label>
+
+            <p class="description">
+                When enabled, someone who searches your exact phone
+                number may find your account. Your phone number will
+                not be displayed in search results.
+            </p>
+        </div>
+
+        <button type="submit">Save privacy settings</button>
+
+    </form>
+
+</div>
+
+</body>
+</html>
