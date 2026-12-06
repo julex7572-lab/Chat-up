@@ -1,5 +1,6 @@
 
 import sqlite3
+import secrets
 
 DATABASE = "chatup.db"
 
@@ -27,6 +28,70 @@ def create_tables():
         )
     """)
 
+    # SAFE DATABASE MIGRATION
+    columns = {
+        row["name"]
+        for row in cursor.execute(
+            "PRAGMA table_info(users)"
+        ).fetchall()
+    }
+
+    if "uid" not in columns:
+        cursor.execute(
+            "ALTER TABLE users ADD COLUMN uid TEXT"
+        )
+
+    if "phone_search_enabled" not in columns:
+        cursor.execute("""
+            ALTER TABLE users
+            ADD COLUMN phone_search_enabled INTEGER
+            NOT NULL DEFAULT 1
+        """)
+
+    # GIVE EXISTING ACCOUNTS UNIQUE CHATUP IDS
+    existing_users = cursor.execute("""
+        SELECT id
+        FROM users
+        WHERE uid IS NULL OR uid = ''
+    """).fetchall()
+
+    for user in existing_users:
+        while True:
+            uid = "CU" + secrets.token_hex(6).upper()
+
+            exists = cursor.execute("""
+                SELECT id FROM users WHERE uid = ?
+            """, (uid,)).fetchone()
+
+            if not exists:
+                break
+
+        cursor.execute("""
+            UPDATE users
+            SET uid = ?
+            WHERE id = ?
+        """, (uid, user["id"]))
+
+    cursor.execute("""
+        CREATE UNIQUE INDEX IF NOT EXISTS
+        idx_users_uid
+        ON users(uid)
+    """)
+
+    # AUTOMATIC UID FOR NEW ACCOUNTS
+    cursor.execute("""
+        CREATE TRIGGER IF NOT EXISTS assign_chatup_uid
+        AFTER INSERT ON users
+        WHEN NEW.uid IS NULL OR NEW.uid = ''
+        BEGIN
+            UPDATE users
+            SET uid = (
+                'CU' || upper(hex(randomblob(6)))
+            )
+            WHERE id = NEW.id;
+        END;
+    """)
+
     # PRIVATE MESSAGES
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS messages (
@@ -52,7 +117,7 @@ def create_tables():
         )
     """)
 
-    # MEDIA ATTACHMENTS: pictures and voice notes
+    # MEDIA
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS media (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -64,7 +129,7 @@ def create_tables():
         )
     """)
 
-    # MESSAGE ATTACHMENTS AND VIEW ONCE
+    # MESSAGE ATTACHMENTS
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS message_attachments (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -88,6 +153,57 @@ def create_tables():
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             expires_at TIMESTAMP NOT NULL,
             FOREIGN KEY(user_id) REFERENCES users(id)
+        )
+    """)
+
+    # FRIEND REQUESTS
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS friend_requests (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            sender_id INTEGER NOT NULL,
+            receiver_id INTEGER NOT NULL,
+            status TEXT NOT NULL DEFAULT 'pending',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+            CHECK(sender_id != receiver_id),
+
+            UNIQUE(sender_id, receiver_id),
+
+            FOREIGN KEY(sender_id) REFERENCES users(id),
+            FOREIGN KEY(receiver_id) REFERENCES users(id)
+        )
+    """)
+
+    # ACCEPTED FRIENDSHIPS
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS friends (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user1_id INTEGER NOT NULL,
+            user2_id INTEGER NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+            CHECK(user1_id < user2_id),
+            UNIQUE(user1_id, user2_id),
+
+            FOREIGN KEY(user1_id) REFERENCES users(id),
+            FOREIGN KEY(user2_id) REFERENCES users(id)
+        )
+    """)
+
+    # BLOCKED USERS
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS blocked_users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            blocker_id INTEGER NOT NULL,
+            blocked_id INTEGER NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+            CHECK(blocker_id != blocked_id),
+            UNIQUE(blocker_id, blocked_id),
+
+            FOREIGN KEY(blocker_id) REFERENCES users(id),
+            FOREIGN KEY(blocked_id) REFERENCES users(id)
         )
     """)
 
@@ -181,6 +297,31 @@ def create_tables():
             FOREIGN KEY(caller_id) REFERENCES users(id),
             FOREIGN KEY(receiver_id) REFERENCES users(id)
         )
+    """)
+
+    # SEARCH AND FRIENDSHIP INDEXES
+    cursor.execute("""
+        CREATE INDEX IF NOT EXISTS
+        idx_friend_requests_receiver
+        ON friend_requests(receiver_id, status)
+    """)
+
+    cursor.execute("""
+        CREATE INDEX IF NOT EXISTS
+        idx_friends_user1
+        ON friends(user1_id)
+    """)
+
+    cursor.execute("""
+        CREATE INDEX IF NOT EXISTS
+        idx_friends_user2
+        ON friends(user2_id)
+    """)
+
+    cursor.execute("""
+        CREATE INDEX IF NOT EXISTS
+        idx_blocked_users_blocker
+        ON blocked_users(blocker_id)
     """)
 
     connection.commit()
