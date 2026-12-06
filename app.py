@@ -1642,6 +1642,70 @@ def upload_video():
 
 
 # =========================
+# CALLS HISTORY PAGE
+# =========================
+
+@app.route("/calls")
+def calls():
+
+    if not logged_in():
+        return redirect(url_for("login"))
+
+    current_id = session["user_id"]
+
+    db = get_db()
+
+    try:
+
+        call_history = db.execute(
+            """
+            SELECT
+                c.*,
+
+                CASE
+                    WHEN c.caller_id = ?
+                    THEN receiver.username
+                    ELSE caller.username
+                END AS other_username,
+
+                CASE
+                    WHEN c.caller_id = ?
+                    THEN 'Outgoing'
+                    ELSE 'Incoming'
+                END AS direction
+
+            FROM calls c
+
+            JOIN users caller
+                ON caller.id = c.caller_id
+
+            JOIN users receiver
+                ON receiver.id = c.receiver_id
+
+            WHERE c.caller_id = ?
+               OR c.receiver_id = ?
+
+            ORDER BY c.id DESC
+            """,
+            (
+                current_id,
+                current_id,
+                current_id,
+                current_id
+            )
+        ).fetchall()
+
+    finally:
+        db.close()
+
+    return render_template(
+        "calls.html",
+        calls=call_history,
+        username=session["username"]
+    )
+
+
+# =========================
 # LOGOUT
 # =========================
 
