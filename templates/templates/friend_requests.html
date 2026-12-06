@@ -1,0 +1,168 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ChatUp - Friend Requests</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    background: #0b141a;
+    color: #e9edef;
+    font-family: Arial, sans-serif;
+}
+
+header {
+    background: #202c33;
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+}
+
+header a {
+    color: #25d366;
+    text-decoration: none;
+    font-size: 25px;
+}
+
+header h2 {
+    margin: 0;
+    font-size: 20px;
+}
+
+.container {
+    max-width: 650px;
+    margin: 25px auto;
+    padding: 15px;
+}
+
+.request {
+    background: #202c33;
+    padding: 16px;
+    border-radius: 10px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.username {
+    font-weight: bold;
+    overflow-wrap: anywhere;
+}
+
+.uid {
+    color: #8696a0;
+    font-size: 12px;
+    margin-top: 6px;
+}
+
+.actions {
+    display: flex;
+    gap: 8px;
+}
+
+button {
+    border: none;
+    border-radius: 7px;
+    padding: 10px 13px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.accept {
+    background: #25d366;
+    color: #062b18;
+}
+
+.reject {
+    background: #37474f;
+    color: white;
+}
+
+.empty {
+    background: #202c33;
+    padding: 25px;
+    border-radius: 10px;
+    color: #aebac1;
+    text-align: center;
+}
+
+@media(max-width: 420px) {
+    .request {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .actions {
+        width: 100%;
+    }
+
+    .actions form {
+        flex: 1;
+    }
+
+    .actions button {
+        width: 100%;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <a href="{{ url_for('add_friends') }}">←</a>
+    <h2>Friend requests</h2>
+</header>
+
+<div class="container">
+
+    {% if requests %}
+        {% for request in requests %}
+            <div class="request">
+
+                <div>
+                    <div class="username">
+                        {{ request['username'] }}
+                    </div>
+
+                    <div class="uid">
+                        ChatUp UID: {{ request['uid'] or 'Not available' }}
+                    </div>
+                </div>
+
+                <div class="actions">
+                    <form method="POST"
+                          action="{{ url_for('accept_friend_request', request_id=request['request_id']) }}">
+                        <button class="accept" type="submit">
+                            Accept
+                        </button>
+                    </form>
+
+                    <form method="POST"
+                          action="{{ url_for('reject_friend_request', request_id=request['request_id']) }}">
+                        <button class="reject" type="submit">
+                            Reject
+                        </button>
+                    </form>
+                </div>
+
+            </div>
+        {% endfor %}
+    {% else %}
+        <div class="empty">
+            You have no new friend requests.
+        </div>
+    {% endif %}
+
+</div>
+
+</body>
+</html>
