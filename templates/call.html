@@ -1,1 +1,386 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ChatUp - Calls</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding-bottom: 85px;
+    background: #03130b;
+    color: white;
+    font-family: Arial, sans-serif;
+}
+
+/* HEADER */
+
+header {
+    background: #052b15;
+    padding: 20px 16px;
+    border-bottom: 1px solid #14552b;
+}
+
+.header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.logo {
+    color: #00e676;
+    font-size: 25px;
+    font-weight: bold;
+}
+
+.header-title {
+    font-size: 17px;
+    font-weight: bold;
+}
+
+/* INTRO */
+
+.intro {
+    padding: 20px 16px 12px;
+}
+
+.intro h2 {
+    margin: 0 0 7px;
+    color: #00e676;
+    font-size: 20px;
+}
+
+.intro p {
+    margin: 0;
+    color: #9bb6a3;
+    font-size: 13px;
+}
+
+/* QUICK ACTIONS */
+
+.quick-actions {
+    display: flex;
+    gap: 12px;
+    padding: 12px 16px 20px;
+}
+
+.action {
+    flex: 1;
+    background: #10291a;
+    border: 1px solid #1c5930;
+    border-radius: 14px;
+    padding: 17px 10px;
+    text-align: center;
+    color: white;
+    text-decoration: none;
+}
+
+.action .icon {
+    display: block;
+    font-size: 27px;
+    margin-bottom: 8px;
+}
+
+.action strong {
+    font-size: 13px;
+}
+
+.action small {
+    display: block;
+    color: #9bb6a3;
+    margin-top: 5px;
+    font-size: 11px;
+}
+
+/* CALL HISTORY */
+
+.section-title {
+    padding: 12px 16px;
+    color: #00e676;
+    font-size: 13px;
+    font-weight: bold;
+    border-bottom: 1px solid #163522;
+}
+
+.call-list {
+    background: #071b10;
+}
+
+.call-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 15px 16px;
+    border-bottom: 1px solid #163522;
+}
+
+.avatar {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background: #14552b;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 23px;
+    flex-shrink: 0;
+}
+
+.call-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.call-name {
+    font-weight: bold;
+    font-size: 15px;
+    margin-bottom: 6px;
+}
+
+.call-details {
+    color: #9bb6a3;
+    font-size: 12px;
+}
+
+.call-status {
+    margin-top: 5px;
+    font-size: 12px;
+    color: #9bb6a3;
+}
+
+.missed {
+    color: #ff6b6b;
+}
+
+.incoming {
+    color: #00e676;
+}
+
+.outgoing {
+    color: #8ab4f8;
+}
+
+.call-action {
+    color: #00e676;
+    text-decoration: none;
+    font-size: 23px;
+    padding: 8px;
+}
+
+/* EMPTY HISTORY */
+
+.empty {
+    text-align: center;
+    padding: 65px 20px;
+    color: #9bb6a3;
+    line-height: 1.7;
+}
+
+.empty .empty-icon {
+    font-size: 45px;
+    margin-bottom: 15px;
+}
+
+.empty strong {
+    display: block;
+    color: white;
+    font-size: 17px;
+    margin-bottom: 7px;
+}
+
+/* BOTTOM NAVIGATION */
+
+.bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: #061b0e;
+    display: flex;
+    justify-content: space-around;
+    padding: 10px 0 max(10px, env(safe-area-inset-bottom));
+    border-top: 1px solid #1b4a2a;
+    z-index: 20;
+}
+
+.bottom-nav a {
+    text-decoration: none;
+    color: #9bb6a3;
+    text-align: center;
+    font-size: 11px;
+    min-width: 60px;
+}
+
+.bottom-nav span {
+    display: block;
+    font-size: 22px;
+    margin-bottom: 4px;
+}
+
+.bottom-nav .selected {
+    color: #00e676;
+    font-weight: bold;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="header-row">
+        <div class="logo">ChatUp</div>
+        <div class="header-title">📞 Calls</div>
+    </div>
+</header>
+
+<section class="intro">
+    <h2>Stay connected 💚</h2>
+    <p>Your voice and video call history.</p>
+</section>
+
+<!-- QUICK ACTIONS -->
+
+<div class="quick-actions">
+
+    <a class="action" href="{{ url_for('chat') }}">
+        <span class="icon">📞</span>
+        <strong>Voice call</strong>
+        <small>Open a conversation</small>
+    </a>
+
+    <a class="action" href="{{ url_for('chat') }}">
+        <span class="icon">📹</span>
+        <strong>Video call</strong>
+        <small>Open a conversation</small>
+    </a>
+
+</div>
+
+<div class="section-title">
+    RECENT CALLS
+</div>
+
+<!-- CALL HISTORY -->
+
+<div class="call-list">
+
+{% if calls %}
+
+    {% for call in calls %}
+
+    <div class="call-item">
+
+        <div class="avatar">👤</div>
+
+        <div class="call-info">
+
+            <div class="call-name">
+                {{ call['other_username'] }}
+            </div>
+
+            <div class="call-details">
+
+                {% if call['call_type'] == 'video' %}
+                    📹 Video call
+                {% else %}
+                    📞 Voice call
+                {% endif %}
+
+                · {{ call['direction'] }}
+
+            </div>
+
+            <div class="call-status
+                {% if call['status'] in ['missed', 'rejected'] %}
+                    missed
+                {% elif call['direction'] == 'Incoming' %}
+                    incoming
+                {% else %}
+                    outgoing
+                {% endif %}
+            ">
+
+                {% if call['status'] == 'missed' %}
+                    Missed call
+                {% elif call['status'] == 'rejected' %}
+                    Rejected call
+                {% elif call['status'] == 'ended' %}
+                    Completed call
+                {% elif call['status'] == 'ongoing' %}
+                    Ongoing call
+                {% elif call['status'] == 'ringing' %}
+                    Calling
+                {% else %}
+                    {{ call['status']|capitalize }}
+                {% endif %}
+
+            </div>
+
+            <div class="call-details">
+                {{ call['started_at'] or call['created_at'] or '' }}
+            </div>
+
+        </div>
+
+        <a class="call-action"
+           href="{{ url_for('chat') }}?with={{ call['other_username']|urlencode }}"
+           aria-label="Open conversation">
+            {% if call['call_type'] == 'video' %}
+                📹
+            {% else %}
+                📞
+            {% endif %}
+        </a>
+
+    </div>
+
+    {% endfor %}
+
+{% else %}
+
+    <div class="empty">
+        <div class="empty-icon">📞</div>
+        <strong>No calls yet</strong>
+        Your recent calls will appear here.
+    </div>
+
+{% endif %}
+
+</div>
+
+<!-- BOTTOM NAVIGATION -->
+
+<nav class="bottom-nav">
+
+    <a href="{{ url_for('home') }}">
+        <span>💬</span>
+        Chats
+    </a>
+
+    <a href="{{ url_for('status') }}">
+        <span>⭕</span>
+        Updates
+    </a>
+
+    <a class="selected" href="{{ url_for('calls') }}">
+        <span>📞</span>
+        Calls
+    </a>
+
+    <a href="{{ url_for('home') }}">
+        <span>⚙️</span>
+        Settings
+    </a>
+
+</nav>
+
+</body>
+</html>
+
