@@ -55,9 +55,7 @@ header a { color: white; text-decoration: none; }
     overflow-wrap: anywhere;
 }
 
-.user-link:hover, .user-link.active {
-    background: #34434a;
-}
+.user-link:hover, .user-link.active { background: #34434a; }
 
 .user-avatar, .contact-avatar {
     width: 43px;
@@ -110,6 +108,25 @@ header a { color: white; text-decoration: none; }
     margin-top: 5px;
 }
 
+.call-buttons {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.call-button {
+    width: 42px;
+    height: 42px;
+    border: none;
+    border-radius: 50%;
+    background: #34434a;
+    color: white;
+    font-size: 20px;
+    cursor: pointer;
+}
+
+.call-button:hover { background: #1769ff; }
+
 .messages {
     flex: 1;
     min-height: 300px;
@@ -123,10 +140,7 @@ header a { color: white; text-decoration: none; }
     background-size: 35px 35px, 45px 45px;
 }
 
-.date-divider {
-    text-align: center;
-    margin: 12px 0 20px;
-}
+.date-divider { text-align: center; margin: 12px 0 20px; }
 
 .date-divider span {
     background: #26343a;
@@ -147,10 +161,7 @@ header a { color: white; text-decoration: none; }
     line-height: 1.5;
 }
 
-.message p {
-    margin: 3px 0;
-    white-space: pre-wrap;
-}
+.message p { margin: 3px 0; white-space: pre-wrap; }
 
 .sent {
     background: #075e54;
@@ -164,10 +175,7 @@ header a { color: white; text-decoration: none; }
     border-top-left-radius: 2px;
 }
 
-.message strong {
-    font-size: 11px;
-    color: #a9d8ff;
-}
+.message strong { font-size: 11px; color: #a9d8ff; }
 
 .message small {
     display: block;
@@ -268,10 +276,7 @@ header a { color: white; text-decoration: none; }
     font-size: 22px;
 }
 
-.voice-button.recording {
-    background: #e5484d;
-    color: white;
-}
+.voice-button.recording { background: #e5484d; color: white; }
 
 .hidden-input { display: none; }
 
@@ -285,9 +290,7 @@ header a { color: white; text-decoration: none; }
     flex-wrap: wrap;
 }
 
-.attachment-menu.show, .emoji-menu.show {
-    display: flex;
-}
+.attachment-menu.show, .emoji-menu.show { display: flex; }
 
 .attachment-option {
     display: inline-flex;
@@ -371,6 +374,121 @@ header a { color: white; text-decoration: none; }
     margin: 8px;
 }
 
+/* CALL SCREEN */
+
+.call-screen {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: #071117;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.call-screen.show { display: flex; }
+
+.call-card {
+    width: 100%;
+    max-width: 450px;
+    min-height: 480px;
+    background: #15232b;
+    border: 1px solid #34434a;
+    border-radius: 22px;
+    padding: 25px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    text-align: center;
+}
+
+.call-avatar {
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    background: #1769ff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 45px;
+    margin: 20px auto;
+}
+
+.call-card h2 { margin: 8px 0; }
+.call-status { color: #aebac1; font-size: 14px; }
+
+.call-videos {
+    width: 100%;
+    position: relative;
+    display: none;
+    margin: 15px 0;
+}
+
+.call-videos.show { display: block; }
+
+#remoteVideo {
+    width: 100%;
+    max-height: 300px;
+    background: #000;
+    border-radius: 14px;
+    object-fit: cover;
+}
+
+#localVideo {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    width: 105px;
+    height: 140px;
+    object-fit: cover;
+    background: #26343a;
+    border: 2px solid white;
+    border-radius: 10px;
+}
+
+.call-controls {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 15px;
+    flex-wrap: wrap;
+    margin-top: 20px;
+}
+
+.call-control {
+    width: 55px;
+    height: 55px;
+    border: none;
+    border-radius: 50%;
+    background: #34434a;
+    color: white;
+    font-size: 22px;
+    cursor: pointer;
+}
+
+.call-control:disabled { opacity: .5; cursor: not-allowed; }
+
+.call-control.end-call { background: #e5484d; }
+.call-control.accept-call { background: #16a765; }
+
+.incoming-actions {
+    display: none;
+    gap: 20px;
+    justify-content: center;
+    margin-top: 20px;
+}
+
+.incoming-actions.show { display: flex; }
+
+.call-message {
+    color: #aebac1;
+    font-size: 13px;
+    min-height: 18px;
+    margin-top: 10px;
+}
+
 @media(max-width: 650px) {
     .layout {
         display: block;
@@ -390,18 +508,10 @@ header a { color: white; text-decoration: none; }
         border-radius: 0;
     }
 
-    .messages {
-        max-height: none;
-        min-height: 0;
-    }
-
+    .messages { max-height: none; min-height: 0; }
     .message { max-width: 88%; }
     .composer { padding: 8px; }
-
-    .icon-button {
-        font-size: 20px;
-        padding: 5px;
-    }
+    .icon-button { font-size: 20px; padding: 5px; }
 
     .send-button, .voice-button {
         width: 41px;
@@ -409,6 +519,10 @@ header a { color: white; text-decoration: none; }
     }
 
     .message-input { font-size: 15px; }
+
+    .contact-header { gap: 7px; padding: 8px; }
+    .call-buttons { gap: 5px; }
+    .call-button { width: 38px; height: 38px; font-size: 18px; }
 }
 </style>
 </head>
@@ -458,6 +572,16 @@ header a { color: white; text-decoration: none; }
             <div class="contact-info">
                 <strong>{{ recipient["username"] }}</strong>
                 <small>ChatUp conversation</small>
+            </div>
+
+            <div class="call-buttons">
+                <button type="button" class="call-button"
+                        id="voiceCallButton" title="Voice call"
+                        aria-label="Start voice call">📞</button>
+
+                <button type="button" class="call-button"
+                        id="videoCallButton" title="Video call"
+                        aria-label="Start video call">📹</button>
             </div>
         </div>
 
@@ -516,42 +640,30 @@ header a { color: white; text-decoration: none; }
 
             <div class="composer-row">
 
-                <button type="button"
-                        class="icon-button"
-                        id="attachButton"
-                        title="Attachments">＋</button>
+                <button type="button" class="icon-button"
+                        id="attachButton" title="Attachments">＋</button>
 
                 <form action="{{ url_for('send_message') }}"
-                      method="POST"
-                      class="message-form"
+                      method="POST" class="message-form"
                       id="messageForm">
 
-                    <input type="hidden"
-                           name="recipient"
+                    <input type="hidden" name="recipient"
                            value="{{ recipient['username'] }}">
 
-                    <button type="button"
-                            class="icon-button"
-                            id="emojiButton"
-                            title="Emoji">😊</button>
+                    <button type="button" class="icon-button"
+                            id="emojiButton" title="Emoji">😊</button>
 
-                    <input type="text"
-                           class="message-input"
-                           id="messageInput"
-                           name="message"
-                           placeholder="Message..."
-                           maxlength="2000"
+                    <input type="text" class="message-input"
+                           id="messageInput" name="message"
+                           placeholder="Message..." maxlength="2000"
                            autocomplete="off">
 
-                    <button type="submit"
-                            class="send-button"
+                    <button type="submit" class="send-button"
                             title="Send message">↑</button>
                 </form>
 
-                <button type="button"
-                        class="voice-button"
-                        id="recordButton"
-                        title="Record voice note">
+                <button type="button" class="voice-button"
+                        id="recordButton" title="Record voice note">
                     <svg width="23" height="23" viewBox="0 0 24 24"
                          fill="none" stroke="currentColor"
                          stroke-width="2" stroke-linecap="round">
@@ -567,169 +679,107 @@ header a { color: white; text-decoration: none; }
 
             <div class="emoji-menu" id="emojiMenu">
                 {% for emoji in ["😀","😂","😍","🥰","😎","😭","🙏","❤️","👍","🔥","🎉","💙"] %}
-                    <button type="button"
-                            class="icon-button emoji-choice">{{ emoji }}</button>
+                    <button type="button" class="icon-button emoji-choice">{{ emoji }}</button>
                 {% endfor %}
             </div>
 
             <div class="attachment-menu" id="attachmentMenu">
 
-                <label class="attachment-option" for="pictureInput">
-                    🖼️ Photos
-                </label>
+                <label class="attachment-option" for="pictureInput">🖼️ Photos</label>
+                <label class="attachment-option" for="cameraInput">📷 Camera</label>
+                <label class="attachment-option" for="documentInput">📄 Documents</label>
+                <label class="attachment-option" for="videoInput">🎬 Videos</label>
+                <label class="attachment-option" for="audioInput">🎵 Audio</label>
 
-                <label class="attachment-option" for="cameraInput">
-                    📷 Camera
-                </label>
-
-                <label class="attachment-option" for="documentInput">
-                    📄 Documents
-                </label>
-
-                <label class="attachment-option" for="videoInput">
-                    🎬 Videos
-                </label>
-
-                <label class="attachment-option" for="audioInput">
-                    🎵 Audio
-                </label>
-
-                <button type="button"
-                        class="attachment-option"
-                        id="locationButton">
-                    📍 Location
-                </button>
+                <button type="button" class="attachment-option"
+                        id="locationButton">📍 Location</button>
 
             </div>
 
-            <!-- Photo, camera and audio form -->
             <form action="{{ url_for('send_media') }}"
-                  method="POST"
-                  enctype="multipart/form-data"
+                  method="POST" enctype="multipart/form-data"
                   id="mediaForm">
 
-                <input type="hidden"
-                       name="recipient"
+                <input type="hidden" name="recipient"
                        value="{{ recipient['username'] }}">
-
                 <input type="hidden" name="message" value="">
 
-                <input type="file"
-                       name="picture"
-                       id="pictureInput"
-                       class="hidden-input"
-                       accept="image/*">
+                <input type="file" name="picture" id="pictureInput"
+                       class="hidden-input" accept="image/*">
 
-                <input type="file"
-                       name="picture"
-                       id="cameraInput"
-                       class="hidden-input"
-                       accept="image/*"
-                       capture="environment"
-                       disabled>
+                <input type="file" name="picture" id="cameraInput"
+                       class="hidden-input" accept="image/*"
+                       capture="environment" disabled>
 
-                <input type="file"
-                       name="voice"
-                       id="audioInput"
-                       class="hidden-input"
-                       accept="audio/*">
+                <input type="file" name="voice" id="audioInput"
+                       class="hidden-input" accept="audio/*">
             </form>
 
-            <!-- Document form -->
             <form action="{{ url_for('send_media') }}"
-                  method="POST"
-                  enctype="multipart/form-data"
+                  method="POST" enctype="multipart/form-data"
                   id="documentForm">
 
-                <input type="hidden"
-                       name="recipient"
+                <input type="hidden" name="recipient"
                        value="{{ recipient['username'] }}">
-
                 <input type="hidden" name="message" value="">
 
-                <input type="file"
-                       name="document"
-                       id="documentInput"
+                <input type="file" name="document" id="documentInput"
                        class="hidden-input"
                        accept=".pdf,.doc,.docx,.txt,.xls,.xlsx,.ppt,.pptx,.csv">
             </form>
 
-            <!-- Video form -->
             <form action="{{ url_for('send_media') }}"
-                  method="POST"
-                  enctype="multipart/form-data"
+                  method="POST" enctype="multipart/form-data"
                   id="videoForm">
 
-                <input type="hidden"
-                       name="recipient"
+                <input type="hidden" name="recipient"
                        value="{{ recipient['username'] }}">
-
                 <input type="hidden" name="message" value="">
 
-                <input type="file"
-                       name="video"
-                       id="videoInput"
+                <input type="file" name="video" id="videoInput"
                        class="hidden-input"
                        accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov">
             </form>
 
-            <!-- File preview -->
             <div class="preview-panel" id="previewPanel">
 
                 <div id="fileStatus">Ready to send</div>
 
                 <img id="imagePreview" alt="Picture preview" hidden>
 
-                <video id="videoPreview"
-                       controls
-                       hidden
-                       style="width:100%;max-width:280px">
-                </video>
+                <video id="videoPreview" controls hidden
+                       style="width:100%;max-width:280px"></video>
 
                 <audio id="audioPreview" controls hidden></audio>
 
                 <div class="preview-actions">
-                    <button type="button"
-                            class="upload-send"
+                    <button type="button" class="upload-send"
                             id="sendPreview">Send</button>
 
-                    <button type="button"
-                            class="cancel-preview">Cancel</button>
+                    <button type="button" class="cancel-preview">Cancel</button>
                 </div>
             </div>
 
             <div id="locationStatus"></div>
 
-            <!-- Voice recording form -->
             <form action="{{ url_for('send_media') }}"
-                  method="POST"
-                  enctype="multipart/form-data"
+                  method="POST" enctype="multipart/form-data"
                   id="voiceForm">
 
-                <input type="hidden"
-                       name="recipient"
+                <input type="hidden" name="recipient"
                        value="{{ recipient['username'] }}">
+                <input type="hidden" name="message" value="Voice note">
 
-                <input type="hidden"
-                       name="message"
-                       value="Voice note">
-
-                <input type="file"
-                       name="voice"
-                       id="recordedVoice"
-                       class="hidden-input"
-                       required>
+                <input type="file" name="voice" id="recordedVoice"
+                       class="hidden-input" required>
 
                 <div id="recordStatus"></div>
 
                 <audio id="recordingPreview" controls hidden
-                       style="width:100%;max-width:280px;margin:8px 0">
-                </audio>
+                       style="width:100%;max-width:280px;margin:8px 0"></audio>
 
-                <button type="submit"
-                        class="upload-send"
-                        id="sendVoice"
-                        hidden>
+                <button type="submit" class="upload-send"
+                        id="sendVoice" hidden>
                     Send voice note
                 </button>
             </form>
@@ -759,12 +809,58 @@ header a { color: white; text-decoration: none; }
 </div>
 </div>
 
+<!-- CALL SCREEN -->
+<div class="call-screen" id="callScreen">
+    <div class="call-card">
+
+        <div>
+            <div class="call-avatar" id="callAvatar">👤</div>
+            <h2 id="callName">ChatUp Call</h2>
+            <div class="call-status" id="callStatus">Connecting...</div>
+            <div class="call-message" id="callMessage"></div>
+        </div>
+
+        <div class="call-videos" id="callVideos">
+            <video id="remoteVideo" autoplay playsinline></video>
+            <video id="localVideo" autoplay muted playsinline></video>
+        </div>
+
+        <div class="incoming-actions" id="incomingActions">
+            <button class="call-control accept-call"
+                    id="acceptCallButton" title="Accept call">📞</button>
+
+            <button class="call-control end-call"
+                    id="rejectCallButton" title="Reject call">✕</button>
+        </div>
+
+        <div class="call-controls" id="activeCallControls">
+            <button class="call-control" id="muteCallButton"
+                    title="Mute microphone">🎙️</button>
+
+            <button class="call-control" id="cameraCallButton"
+                    title="Turn camera off">📷</button>
+
+            <button class="call-control end-call" id="endCallButton"
+                    title="End call">📞</button>
+        </div>
+
+    </div>
+</div>
+
+<!-- Socket.IO client -->
+<script src="/socket.io/socket.io.js"></script>
+
 <script>
 const messagesBox = document.getElementById("messages");
 
 if (messagesBox) {
     messagesBox.scrollTop = messagesBox.scrollHeight;
 }
+
+
+// =========================
+// EXISTING CHAT FEATURES
+// =========================
 
 const attachButton = document.getElementById("attachButton");
 const attachmentMenu = document.getElementById("attachmentMenu");
@@ -833,7 +929,6 @@ function clearPreview() {
     audioPreview.load();
 
     previewPanel.classList.remove("show");
-
     pendingForm = null;
 
     pictureInput.value = "";
@@ -849,9 +944,7 @@ function clearPreview() {
 function showFilePreview(file, type, form) {
     if (!file) return;
 
-    if (previewURL) {
-        URL.revokeObjectURL(previewURL);
-    }
+    if (previewURL) URL.revokeObjectURL(previewURL);
 
     pendingForm = form;
     previewURL = URL.createObjectURL(file);
@@ -892,37 +985,27 @@ function showFilePreview(file, type, form) {
 
 pictureInput.addEventListener("change", () => {
     const file = pictureInput.files[0];
-    if (!file) return;
-
-    showFilePreview(file, "image", mediaForm);
+    if (file) showFilePreview(file, "image", mediaForm);
 });
 
 cameraInput.addEventListener("change", () => {
     const file = cameraInput.files[0];
-    if (!file) return;
-
-    showFilePreview(file, "image", mediaForm);
+    if (file) showFilePreview(file, "image", mediaForm);
 });
 
 audioInput.addEventListener("change", () => {
     const file = audioInput.files[0];
-    if (!file) return;
-
-    showFilePreview(file, "audio", mediaForm);
+    if (file) showFilePreview(file, "audio", mediaForm);
 });
 
 documentInput.addEventListener("change", () => {
     const file = documentInput.files[0];
-    if (!file) return;
-
-    showFilePreview(file, "document", documentForm);
+    if (file) showFilePreview(file, "document", documentForm);
 });
 
 videoInput.addEventListener("change", () => {
     const file = videoInput.files[0];
-    if (!file) return;
-
-    showFilePreview(file, "video", videoForm);
+    if (file) showFilePreview(file, "video", videoForm);
 });
 
 sendPreview.addEventListener("click", () => {
@@ -930,8 +1013,9 @@ sendPreview.addEventListener("click", () => {
 
     const form = pendingForm;
 
-    const selectedFile = Array.from(form.querySelectorAll('input[type="file"]'))
-        .some(input => input.files && input.files.length > 0);
+    const selectedFile = Array.from(
+        form.querySelectorAll('input[type="file"]')
+    ).some(input => input.files && input.files.length > 0);
 
     if (!selectedFile) {
         fileStatus.textContent = "Please select the file again.";
@@ -940,7 +1024,6 @@ sendPreview.addEventListener("click", () => {
 
     sendPreview.disabled = true;
     sendPreview.textContent = "Sending...";
-
     form.requestSubmit();
 });
 
@@ -953,11 +1036,9 @@ cancelPreview.addEventListener("click", clearPreview);
 
 const locationButton = document.getElementById("locationButton");
 const locationStatus = document.getElementById("locationStatus");
-const messageForm = document.getElementById("messageForm");
 
 if (locationButton) {
     locationButton.addEventListener("click", () => {
-
         attachmentMenu.classList.remove("show");
 
         if (!navigator.geolocation) {
@@ -978,7 +1059,6 @@ if (locationButton) {
 
         navigator.geolocation.getCurrentPosition(
             position => {
-
                 const latitude = position.coords.latitude;
                 const longitude = position.coords.longitude;
 
@@ -986,8 +1066,7 @@ if (locationButton) {
                     "https://www.google.com/maps?q=" +
                     latitude + "," + longitude;
 
-                messageInput.value =
-                    "📍 My location: " + mapURL;
+                messageInput.value = "📍 My location: " + mapURL;
 
                 locationStatus.textContent =
                     "Location ready. Tap Send to share it.";
@@ -997,7 +1076,6 @@ if (locationButton) {
             },
 
             error => {
-
                 if (error.code === error.PERMISSION_DENIED) {
                     locationStatus.textContent =
                         "Location permission was denied.";
@@ -1041,7 +1119,6 @@ if (recordButton) {
     recordButton.addEventListener("click", async () => {
 
         if (!recorder || recorder.state === "inactive") {
-
             try {
                 if (!navigator.mediaDevices ||
                     !navigator.mediaDevices.getUserMedia ||
@@ -1075,9 +1152,7 @@ if (recordButton) {
                 );
 
                 recorder.ondataavailable = event => {
-                    if (event.data.size > 0) {
-                        audioChunks.push(event.data);
-                    }
+                    if (event.data.size > 0) audioChunks.push(event.data);
                 };
 
                 recorder.onstop = () => {
@@ -1099,22 +1174,17 @@ if (recordButton) {
                     transfer.items.add(file);
                     recordedVoice.files = transfer.files;
 
-                    if (recordingURL) {
-                        URL.revokeObjectURL(recordingURL);
-                    }
+                    if (recordingURL) URL.revokeObjectURL(recordingURL);
 
                     recordingURL = URL.createObjectURL(blob);
                     recordingPreview.src = recordingURL;
                     recordingPreview.hidden = false;
-
                     sendVoice.hidden = false;
 
                     recordStatus.textContent =
                         "Voice note ready. Listen before sending.";
 
-                    microphoneStream.getTracks().forEach(track => {
-                        track.stop();
-                    });
+                    microphoneStream.getTracks().forEach(track => track.stop());
 
                     recordButton.textContent = "↻";
                     recordButton.classList.remove("recording");
@@ -1144,6 +1214,550 @@ if (recordButton) {
         }
     });
 }
+
+
+// =========================
+// VOICE AND VIDEO CALLS
+// =========================
+
+const recipientId = {{ recipient["id"]|tojson }};
+const recipientName = {{ recipient["username"]|tojson }};
+
+const voiceCallButton = document.getElementById("voiceCallButton");
+const videoCallButton = document.getElementById("videoCallButton");
+
+const callScreen = document.getElementById("callScreen");
+const callName = document.getElementById("callName");
+const callStatus = document.getElementById("callStatus");
+const callMessage = document.getElementById("callMessage");
+
+const callVideos = document.getElementById("callVideos");
+const remoteVideo = document.getElementById("remoteVideo");
+const localVideo = document.getElementById("localVideo");
+
+const incomingActions = document.getElementById("incomingActions");
+const activeCallControls = document.getElementById("activeCallControls");
+
+const acceptCallButton = document.getElementById("acceptCallButton");
+const rejectCallButton = document.getElementById("rejectCallButton");
+const endCallButton = document.getElementById("endCallButton");
+const muteCallButton = document.getElementById("muteCallButton");
+const cameraCallButton = document.getElementById("cameraCallButton");
+
+let socket = null;
+let peerConnection = null;
+let localStream = null;
+
+let currentCallId = null;
+let currentCallType = null;
+let isCaller = false;
+let callInProgress = false;
+let microphoneMuted = false;
+let cameraDisabled = false;
+let pendingCandidates = [];
+
+const rtcConfiguration = {
+    iceServers: [
+        { urls: "stun:stun.l.google.com:19302" }
+    ]
+};
+
+function showCallScreen(name, status) {
+    callScreen.classList.add("show");
+    callName.textContent = name || "ChatUp Call";
+    callStatus.textContent = status || "Connecting...";
+    callMessage.textContent = "";
+}
+
+function hideCallScreen() {
+    callScreen.classList.remove("show");
+    incomingActions.classList.remove("show");
+    activeCallControls.style.display = "flex";
+    callVideos.classList.remove("show");
+}
+
+function setCallStatus(status) {
+    callStatus.textContent = status;
+}
+
+function stopLocalMedia() {
+    if (localStream) {
+        localStream.getTracks().forEach(track => track.stop());
+        localStream = null;
+    }
+
+    localVideo.srcObject = null;
+    remoteVideo.srcObject = null;
+}
+
+function closePeerConnection() {
+    if (peerConnection) {
+        peerConnection.onicecandidate = null;
+        peerConnection.ontrack = null;
+        peerConnection.onconnectionstatechange = null;
+        peerConnection.close();
+        peerConnection = null;
+    }
+
+    pendingCandidates = [];
+}
+
+function resetCall() {
+    closePeerConnection();
+    stopLocalMedia();
+
+    currentCallId = null;
+    currentCallType = null;
+    isCaller = false;
+    callInProgress = false;
+    microphoneMuted = false;
+    cameraDisabled = false;
+
+    muteCallButton.textContent = "🎙️";
+    cameraCallButton.textContent = "📷";
+
+    hideCallScreen();
+}
+
+async function getLocalMedia(callType) {
+    if (!navigator.mediaDevices ||
+        !navigator.mediaDevices.getUserMedia) {
+        throw new Error("Camera and microphone are not supported here.");
+    }
+
+    const constraints = {
+        audio: true,
+        video: callType === "video"
+    };
+
+    localStream = await navigator.mediaDevices.getUserMedia(constraints);
+
+    if (callType === "video") {
+        localVideo.srcObject = localStream;
+        callVideos.classList.add("show");
+    } else {
+        callVideos.classList.remove("show");
+    }
+
+    return localStream;
+}
+
+function createPeerConnection() {
+    if (peerConnection) return peerConnection;
+
+    peerConnection = new RTCPeerConnection(rtcConfiguration);
+
+    if (localStream) {
+        localStream.getTracks().forEach(track => {
+            peerConnection.addTrack(track, localStream);
+        });
+    }
+
+    peerConnection.ontrack = event => {
+        if (event.streams && event.streams[0]) {
+            remoteVideo.srcObject = event.streams[0];
+            callVideos.classList.add("show");
+        }
+    };
+
+    peerConnection.onicecandidate = event => {
+        if (event.candidate && currentCallId && socket) {
+            socket.emit("ice_candidate", {
+                call_id: currentCallId,
+                candidate: event.candidate
+            });
+        }
+    };
+
+    peerConnection.onconnectionstatechange = () => {
+        if (!peerConnection) return;
+
+        const state = peerConnection.connectionState;
+
+        if (state === "connected") {
+            setCallStatus("Connected");
+        } else if (state === "connecting") {
+            setCallStatus("Connecting...");
+        } else if (state === "failed") {
+            setCallStatus("Connection failed. You can end the call.");
+            callMessage.textContent =
+                "A network connection could not be established.";
+        } else if (state === "disconnected") {
+            setCallStatus("Connection interrupted...");
+        }
+    };
+
+    return peerConnection;
+}
+
+async function addPendingCandidates() {
+    if (!peerConnection || !peerConnection.remoteDescription) return;
+
+    const candidates = [...pendingCandidates];
+    pendingCandidates = [];
+
+    for (const candidate of candidates) {
+        try {
+            await peerConnection.addIceCandidate(
+                new RTCIceCandidate(candidate)
+            );
+        } catch (error) {
+            console.error("ICE candidate error:", error);
+        }
+    }
+}
+
+async function startOffer() {
+    if (!peerConnection || !currentCallId) return;
+
+    const offer = await peerConnection.createOffer();
+    await peerConnection.setLocalDescription(offer);
+
+    socket.emit("webrtc_offer", {
+        call_id: currentCallId,
+        offer: offer
+    });
+
+    setCallStatus("Calling...");
+}
+
+async function handleOffer(data) {
+    if (!data || !data.offer) return;
+
+    try {
+        if (!peerConnection) createPeerConnection();
+
+        await peerConnection.setRemoteDescription(
+            new RTCSessionDescription(data.offer)
+        );
+
+        await addPendingCandidates();
+
+        const answer = await peerConnection.createAnswer();
+        await peerConnection.setLocalDescription(answer);
+
+        socket.emit("webrtc_answer", {
+            call_id: currentCallId,
+            answer: answer
+        });
+
+        setCallStatus("Connecting...");
+    } catch (error) {
+        console.error("Offer error:", error);
+        callMessage.textContent =
+            "Could not connect this call. Please try again.";
+    }
+}
+
+async function handleAnswer(data) {
+    if (!data || !data.answer || !peerConnection) return;
+
+    try {
+        await peerConnection.setRemoteDescription(
+            new RTCSessionDescription(data.answer)
+        );
+
+        await addPendingCandidates();
+        setCallStatus("Connecting...");
+    } catch (error) {
+        console.error("Answer error:", error);
+    }
+}
+
+async function handleCandidate(data) {
+    if (!data || !data.candidate) return;
+
+    if (!peerConnection || !peerConnection.remoteDescription) {
+        pendingCandidates.push(data.candidate);
+        return;
+    }
+
+    try {
+        await peerConnection.addIceCandidate(
+            new RTCIceCandidate(data.candidate)
+        );
+    } catch (error) {
+        console.error("Candidate error:", error);
+    }
+}
+
+function connectSocket() {
+    if (typeof io === "undefined") {
+        callMessage.textContent =
+            "Call service is not available. Refresh the page.";
+        return false;
+    }
+
+    if (!socket) {
+        socket = io();
+
+        socket.on("connect", () => {
+            console.log("ChatUp call service connected");
+        });
+
+        socket.on("connect_error", error => {
+            console.error("Socket connection error:", error);
+        });
+
+        socket.on("call_started", data => {
+            if (!data) return;
+
+            if (data.call_id) {
+                currentCallId = data.call_id;
+            }
+
+            setCallStatus("Calling " + recipientName + "...");
+        });
+
+        socket.on("incoming_call", data => {
+            if (!data) return;
+
+            if (callInProgress) {
+                if (data.call_id) {
+                    socket.emit("reject_call", {
+                        call_id: data.call_id
+                    });
+                }
+                return;
+            }
+
+            currentCallId = data.call_id;
+            currentCallType = data.call_type;
+            isCaller = false;
+            callInProgress = true;
+
+            const callerName =
+                data.caller_username || data.username || "ChatUp user";
+
+            showCallScreen(
+                callerName,
+                data.call_type === "video"
+                    ? "Incoming video call..."
+                    : "Incoming voice call..."
+            );
+
+            incomingActions.classList.add("show");
+            activeCallControls.style.display = "none";
+
+            callVideos.classList.remove("show");
+        });
+
+        socket.on("call_accepted", async data => {
+            if (!data) return;
+
+            if (data.call_id) currentCallId = data.call_id;
+
+            if (!isCaller) {
+                setCallStatus("Call accepted. Connecting...");
+                return;
+            }
+
+            try {
+                setCallStatus("Call accepted. Connecting...");
+                createPeerConnection();
+                await startOffer();
+            } catch (error) {
+                console.error("Could not start call:", error);
+                callMessage.textContent =
+                    "Could not start the call.";
+            }
+        });
+
+        socket.on("webrtc_offer", handleOffer);
+        socket.on("webrtc_answer", handleAnswer);
+        socket.on("ice_candidate", handleCandidate);
+
+        socket.on("call_rejected", () => {
+            setCallStatus("Call declined");
+            callMessage.textContent = "The other person declined the call.";
+            setTimeout(resetCall, 1800);
+        });
+
+        socket.on("call_ended", () => {
+            setCallStatus("Call ended");
+            setTimeout(resetCall, 1000);
+        });
+
+        socket.on("call_cancelled", () => {
+            setCallStatus("Call cancelled");
+            setTimeout(resetCall, 1000);
+        });
+    }
+
+    return true;
+}
+
+async function startOutgoingCall(type) {
+    if (callInProgress) {
+        alert("You are already in a call.");
+        return;
+    }
+
+    if (!connectSocket()) return;
+
+    if (!socket.connected) {
+        callMessage.textContent =
+            "Connecting to the call service. Please try again.";
+        return;
+    }
+
+    callInProgress = true;
+    isCaller = true;
+    currentCallType = type;
+    currentCallId = null;
+
+    showCallScreen(
+        recipientName,
+        type === "video" ? "Starting video call..." : "Starting voice call..."
+    );
+
+    incomingActions.classList.remove("show");
+
+    try {
+        await getLocalMedia(type);
+
+        socket.emit("call_user", {
+            receiver_id: recipientId,
+            call_type: type
+        });
+
+        setCallStatus("Calling " + recipientName + "...");
+
+    } catch (error) {
+        console.error("Media permission error:", error);
+
+        callMessage.textContent =
+            "Please allow microphone" +
+            (type === "video" ? " and camera" : "") +
+            " access, then try again.";
+
+        resetCall();
+    }
+}
+
+async function acceptIncomingCall() {
+    if (!currentCallId || !socket) return;
+
+    try {
+        await getLocalMedia(currentCallType);
+
+        socket.emit("accept_call", {
+            call_id: currentCallId
+        });
+
+        incomingActions.classList.remove("show");
+        activeCallControls.style.display = "flex";
+
+        setCallStatus("Connecting...");
+    } catch (error) {
+        console.error("Could not accept call:", error);
+
+        callMessage.textContent =
+            "Please allow microphone" +
+            (currentCallType === "video" ? " and camera" : "") +
+            " access to accept.";
+
+        socket.emit("reject_call", {
+            call_id: currentCallId
+        });
+
+        resetCall();
+    }
+}
+
+function rejectIncomingCall() {
+    if (socket && currentCallId) {
+        socket.emit("reject_call", {
+            call_id: currentCallId
+        });
+    }
+
+    resetCall();
+}
+
+function endCurrentCall() {
+    if (socket && currentCallId) {
+        if (isCaller && callStatus.textContent.includes("Calling")) {
+            socket.emit("cancel_call", {
+                call_id: currentCallId
+            });
+        } else {
+            socket.emit("end_call", {
+                call_id: currentCallId
+            });
+        }
+    }
+
+    resetCall();
+}
+
+if (voiceCallButton) {
+    voiceCallButton.addEventListener("click", () => {
+        startOutgoingCall("voice");
+    });
+}
+
+if (videoCallButton) {
+    videoCallButton.addEventListener("click", () => {
+        startOutgoingCall("video");
+    });
+}
+
+if (acceptCallButton) {
+    acceptCallButton.addEventListener("click", acceptIncomingCall);
+}
+
+if (rejectCallButton) {
+    rejectCallButton.addEventListener("click", rejectIncomingCall);
+}
+
+if (endCallButton) {
+    endCallButton.addEventListener("click", endCurrentCall);
+}
+
+if (muteCallButton) {
+    muteCallButton.addEventListener("click", () => {
+        if (!localStream) return;
+
+        const audioTracks = localStream.getAudioTracks();
+        if (!audioTracks.length) return;
+
+        microphoneMuted = !microphoneMuted;
+
+        audioTracks.forEach(track => {
+            track.enabled = !microphoneMuted;
+        });
+
+        muteCallButton.textContent =
+            microphoneMuted ? "🔇" : "🎙️";
+    });
+}
+
+if (cameraCallButton) {
+    cameraCallButton.addEventListener("click", () => {
+        if (!localStream) return;
+
+        const videoTracks = localStream.getVideoTracks();
+        if (!videoTracks.length) return;
+
+        cameraDisabled = !cameraDisabled;
+
+        videoTracks.forEach(track => {
+            track.enabled = !cameraDisabled;
+        });
+
+        cameraCallButton.textContent =
+            cameraDisabled ? "🚫" : "📷";
+    });
+}
+
+window.addEventListener("beforeunload", () => {
+    if (localStream) {
+        localStream.getTracks().forEach(track => track.stop());
+    }
+
+    if (peerConnection) peerConnection.close();
+});
 </script>
 
 </body>
