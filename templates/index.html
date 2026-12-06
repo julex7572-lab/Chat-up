@@ -7,9 +7,7 @@
 <title>ChatUp - Chat, Have Fun!</title>
 
 <style>
-* {
-    box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
     margin: 0;
@@ -18,8 +16,6 @@ body {
     color: white;
     padding-bottom: 85px;
 }
-
-/* HEADER */
 
 header {
     background: #052b15;
@@ -62,11 +58,7 @@ header {
     gap: 3px;
 }
 
-.videos-link span {
-    font-size: 23px;
-}
-
-/* SEARCH */
+.videos-link span { font-size: 23px; }
 
 .search {
     margin: 16px;
@@ -87,9 +79,7 @@ header {
     font-size: 15px;
 }
 
-.search input::placeholder {
-    color: #9bb6a3;
-}
+.search input::placeholder { color: #9bb6a3; }
 
 .section-title {
     padding: 4px 16px 12px;
@@ -98,11 +88,7 @@ header {
     font-weight: bold;
 }
 
-/* CHAT LIST */
-
-.chat-list {
-    background: #071b10;
-}
+.chat-list { background: #071b10; }
 
 .chat-item {
     display: flex;
@@ -114,9 +100,7 @@ header {
     gap: 12px;
 }
 
-.chat-item:hover {
-    background: #10291a;
-}
+.chat-item:hover { background: #10291a; }
 
 .avatar {
     width: 52px;
@@ -154,8 +138,6 @@ header {
     color: #9bb6a3;
 }
 
-/* EMPTY STATE */
-
 .empty {
     text-align: center;
     padding: 45px 20px;
@@ -180,8 +162,6 @@ header {
     margin: 5px;
 }
 
-/* NEW CHAT BUTTON */
-
 .new-chat {
     position: fixed;
     right: 20px;
@@ -199,8 +179,6 @@ header {
     box-shadow: 0 5px 15px #00c85355;
     z-index: 15;
 }
-
-/* BOTTOM NAVIGATION */
 
 .bottom-nav {
     position: fixed;
@@ -239,14 +217,12 @@ header {
     font-weight: bold;
 }
 
-/* SETTINGS MENU */
-
 .settings-menu {
     display: none;
     position: fixed;
     right: 12px;
     bottom: 82px;
-    width: 220px;
+    width: 230px;
     background: #10291a;
     border: 1px solid #267343;
     border-radius: 14px;
@@ -255,9 +231,7 @@ header {
     box-shadow: 0 8px 25px #0009;
 }
 
-.settings-menu.show {
-    display: block;
-}
+.settings-menu.show { display: block; }
 
 .settings-title {
     color: #00e676;
@@ -275,13 +249,9 @@ header {
     border-radius: 8px;
 }
 
-.settings-menu a:hover {
-    background: #1b4028;
-}
+.settings-menu a:hover { background: #1b4028; }
 
-.logout-link {
-    color: #ff7777 !important;
-}
+.logout-link { color: #ff7777 !important; }
 
 .flash {
     background: #14552b;
@@ -291,13 +261,8 @@ header {
 }
 
 @media(max-width: 500px) {
-    .logo {
-        font-size: 23px;
-    }
-
-    .top-icons {
-        gap: 14px;
-    }
+    .logo { font-size: 23px; }
+    .top-icons { gap: 14px; }
 }
 </style>
 </head>
@@ -314,7 +279,7 @@ header {
             <a href="#search" aria-label="Search">🔍</a>
 
             {% if logged_in %}
-            <a href="{{ url_for('chat') }}" aria-label="Messages">✉️</a>
+            <a href="{{ url_for('home') }}" aria-label="Messages">✉️</a>
             {% else %}
             <a href="{{ url_for('login') }}" aria-label="Login">✉️</a>
             {% endif %}
@@ -336,11 +301,8 @@ header {
     {% endfor %}
 {% endwith %}
 
-<!-- SEARCH -->
-
 <div class="search" id="search">
     <span>🔍</span>
-
     <input
         type="search"
         id="chatSearch"
@@ -350,8 +312,6 @@ header {
 </div>
 
 <div class="section-title">YOUR CONVERSATIONS</div>
-
-<!-- CHAT LIST -->
 
 <div class="chat-list" id="chatList">
 
@@ -367,7 +327,6 @@ header {
             <div class="avatar">👤</div>
 
             <div class="chat-info">
-
                 <div class="chat-name">
                     {{ person['username'] }}
                 </div>
@@ -375,7 +334,6 @@ header {
                 <div class="last-message">
                     {{ person['last_message'] or 'Start a conversation' }}
                 </div>
-
             </div>
 
             <div class="chat-time">
@@ -392,7 +350,11 @@ header {
             <strong>Welcome to ChatUp, {{ username }}! 💚</strong>
             You are ready to start chatting.
             <br>
-            There are no other users yet.
+            Add friends to begin your conversations.
+            <br><br>
+            <a class="primary-button" href="{{ url_for('add_friends') }}">
+                Add Friends
+            </a>
         </div>
 
     {% endif %}
@@ -400,9 +362,7 @@ header {
 {% else %}
 
     <div class="empty">
-
         <strong>Welcome to ChatUp! 💚</strong>
-
         Chat, connect and have fun.
 
         <br><br>
@@ -414,37 +374,50 @@ header {
         <a class="primary-button" href="{{ url_for('login') }}">
             Log In
         </a>
-
     </div>
 
 {% endif %}
 
 </div>
 
-<!-- NEW CHAT BUTTON -->
+<!-- ADD FRIENDS BUTTON -->
 
 {% if logged_in %}
 <a class="new-chat"
-   href="{{ url_for('chat') }}"
-   aria-label="Start a new chat">＋</a>
+   href="{{ url_for('add_friends') }}"
+   aria-label="Add friends">＋</a>
 {% endif %}
 
 <!-- SETTINGS MENU -->
 
 <div class="settings-menu" id="settingsMenu">
 
-    <div class="settings-title">
-        ⚙️ Settings
-    </div>
+    <div class="settings-title">⚙️ Settings</div>
 
     {% if logged_in %}
+
+    <a href="{{ url_for('friend_requests') }}">
+        👥 Friend Requests
+    </a>
+
+    <a href="{{ url_for('privacy') }}">
+        🔒 Privacy Settings
+    </a>
+
+    <a href="{{ url_for('add_friends') }}">
+        ➕ Add Friends
+    </a>
+
     <a href="{{ url_for('logout') }}" class="logout-link">
         ↪ Log out
     </a>
+
     {% else %}
+
     <a href="{{ url_for('login') }}">
         👤 Log in
     </a>
+
     {% endif %}
 
 </div>
@@ -479,22 +452,16 @@ header {
 
 <script>
 function filterChats() {
-
     const query = document
         .getElementById("chatSearch")
         .value.toLowerCase();
 
     document.querySelectorAll(".chat-item").forEach(function(item) {
-
         const text = item.innerText.toLowerCase();
-
         item.style.display =
             text.includes(query) ? "flex" : "none";
-
     });
 }
-
-/* SETTINGS MENU */
 
 const settingsButton =
     document.getElementById("settingsButton");
@@ -505,22 +472,17 @@ const settingsMenu =
 if (settingsButton && settingsMenu) {
 
     settingsButton.addEventListener("click", function() {
-
         settingsMenu.classList.toggle("show");
-
     });
 
     document.addEventListener("click", function(event) {
-
         if (
             !settingsMenu.contains(event.target) &&
             !settingsButton.contains(event.target)
         ) {
             settingsMenu.classList.remove("show");
         }
-
     });
-
 }
 </script>
 
