@@ -1,0 +1,156 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ChatUp - Choose Contact</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    background: #0b141a;
+    color: #e9edef;
+    font-family: Arial, sans-serif;
+}
+
+header {
+    background: #202c33;
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+}
+
+header a {
+    color: #25d366;
+    text-decoration: none;
+    font-size: 25px;
+}
+
+header h2 {
+    margin: 0;
+    font-size: 20px;
+}
+
+.container {
+    max-width: 650px;
+    margin: 25px auto;
+    padding: 15px;
+}
+
+.description {
+    color: #aebac1;
+    line-height: 1.5;
+}
+
+.friend {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: #202c33;
+    padding: 16px;
+    border-radius: 10px;
+    margin-top: 12px;
+}
+
+.username {
+    font-weight: bold;
+    overflow-wrap: anywhere;
+}
+
+.uid {
+    color: #8696a0;
+    font-size: 12px;
+    margin-top: 6px;
+}
+
+.open-chat {
+    background: #25d366;
+    color: #062b18;
+    padding: 11px 15px;
+    border-radius: 8px;
+    text-decoration: none;
+    font-weight: bold;
+    white-space: nowrap;
+}
+
+.empty {
+    background: #202c33;
+    padding: 22px;
+    border-radius: 10px;
+    text-align: center;
+    color: #aebac1;
+    margin-top: 20px;
+}
+
+@media(max-width: 420px) {
+    .friend {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .open-chat {
+        width: 100%;
+        text-align: center;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <a href="{{ url_for('calls') }}">←</a>
+    <h2>
+        {% if call_type == 'video' %}
+            Choose video call contact
+        {% else %}
+            Choose voice call contact
+        {% endif %}
+    </h2>
+</header>
+
+<div class="container">
+
+    <p class="description">
+        Choose a friend to open your chat. You can start your
+        {% if call_type == 'video' %}video{% else %}voice{% endif %}
+        call from the chat screen.
+    </p>
+
+    {% if friends %}
+        {% for friend in friends %}
+            <div class="friend">
+                <div>
+                    <div class="username">{{ friend['username'] }}</div>
+                    <div class="uid">
+                        ChatUp UID: {{ friend['uid'] or 'Not available' }}
+                    </div>
+                </div>
+
+                <a class="open-chat"
+                   href="{{ url_for('chat', **{'with': friend['username']}) }}">
+                    Open chat
+                </a>
+            </div>
+        {% endfor %}
+    {% else %}
+        <div class="empty">
+            You haven't added any friends yet.
+            <br><br>
+            Add friends before making calls.
+            <br><br>
+            <a class="open-chat" href="{{ url_for('add_friends') }}">
+                Add friends
+            </a>
+        </div>
+    {% endif %}
+
+</div>
+
+</body>
+</html>
