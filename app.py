@@ -14,6 +14,13 @@ from flask import (
     send_from_directory
 )
 
+from flask_socketio import (
+    SocketIO,
+    emit,
+    join_room,
+    disconnect
+)
+
 from werkzeug.security import (
     generate_password_hash,
     check_password_hash
@@ -36,6 +43,11 @@ app.secret_key = os.environ.get(
 )
 
 app.config["MAX_CONTENT_LENGTH"] = 50 * 1024 * 1024
+
+socketio = SocketIO(
+    app,
+    async_mode="threading"
+)
 
 UPLOAD_ROOT = os.path.join(
     app.root_path,
@@ -82,7 +94,6 @@ ALLOWED_DOCUMENT = {
 }
 
 
-# Create database tables
 create_tables()
 
 
@@ -92,6 +103,10 @@ create_tables()
 
 def logged_in():
     return "user_id" in session
+
+
+def user_room(user_id):
+    return f"user_{user_id}"
 
 
 def save_upload(file, folder, allowed_extensions):
@@ -147,6 +162,557 @@ def chat_redirect(username):
             "chat",
             **{"with": username}
         )
+    )
+
+
+# =========================
+# SOCKET.IO AUTHENTICATION
+# =========================
+
+@socketio.on("connect")
+def socket_connect(auth=None):
+
+    if not logged_in():
+        disconnect()
+        return False
+
+    join_room(user_room(session["user_id"]))
+
+
+# =========================
+# START VOICE OR VIDEO CALL
+# =========================
+
+@socketio.on("call_user")
+def call_user(data):
+
+    if not logged_in():
+        emit("call_error", {
+            "message": "Please log in first."
+        })
+        return
+
+    try:
+        receiver_id = int(data.get("receiver_id"))
+    except (TypeError, ValueError, AttributeError):
+        emit("call_error", {
+            "message": "Invalid recipient."
+        })
+        return
+
+    call_type = data.get("call_type", "voice")
+
+    if call_type not in ("voice", "video"):
+        emit("call_error", {
+            "message": "Invalid call type."
+        })
+        return
+
+    caller_id = session["user_id"]
+
+    if receiver_id == caller_id:
+        emit("call_error", {
+            "message": "You cannot call yourself."
+        })
+        return
+
+    db = get_db()
+
+    try:
+
+        receiver = db.execute(
+            """
+            SELECT id, username
+            FROM users
+            WHERE id = ?
+            """,
+            (receiver_id,)
+        ).fetchone()
+
+        caller = db.execute(
+            """
+            SELECT username
+            FROM users
+            WHERE id = ?
+            """,
+            (caller_id,)
+        ).fetchone()
+
+        if not receiver or not caller:
+            emit("call_error", {
+                "message": "User not found."
+            })
+            return
+
+        cursor = db.execute(
+            """
+            INSERT INTO calls
+            (
+                caller_id,
+                receiver_id,
+                call_type,
+                status
+            )
+            VALUES (?, ?, ?, 'ringing')
+            """,
+            (
+                caller_id,
+                receiver_id,
+                call_type
+            )
+        )
+
+        call_id = cursor.lastrowid
+
+        db.commit()
+
+        call_data = {
+            "call_id": call_id,
+            "caller_id": caller_id,
+            "caller_username": caller["username"],
+            "receiver_id": receiver_id,
+            "receiver_username": receiver["username"],
+            "call_type": call_type
+        }
+
+        socketio.emit(
+            "incoming_call",
+            call_data,
+            room=user_room(receiver_id)
+        )
+
+        emit("call_started", call_data)
+
+    except Exception:
+
+        db.rollback()
+
+        app.logger.exception("Call creation failed")
+
+        emit("call_error", {
+            "message": "Could not start the call."
+        })
+
+    finally:
+        db.close()
+
+
+# =========================
+# ACCEPT INCOMING CALL
+# =========================
+
+@socketio.on("accept_call")
+def accept_call(data):
+
+    if not logged_in():
+        return
+
+    try:
+        call_id = int(data.get("call_id"))
+    except (TypeError, ValueError, AttributeError):
+        return
+
+    current_id = session["user_id"]
+
+    db = get_db()
+
+    try:
+
+        call = db.execute(
+            """
+            SELECT *
+            FROM calls
+            WHERE id = ?
+            AND receiver_id = ?
+            AND status = 'ringing'
+            """,
+            (call_id, current_id)
+        ).fetchone()
+
+        if not call:
+            emit("call_error", {
+                "message": "This call is no longer available."
+            })
+            return
+
+        db.execute(
+            """
+            UPDATE calls
+            SET status = 'ongoing'
+            WHERE id = ?
+            """,
+            (call_id,)
+        )
+
+        db.commit()
+
+        call_data = {
+            "call_id": call_id,
+            "receiver_id": current_id
+        }
+
+        socketio.emit(
+            "call_accepted",
+            call_data,
+            room=user_room(call["caller_id"])
+        )
+
+        emit("call_accepted", call_data)
+
+    except Exception:
+
+        db.rollback()
+
+        app.logger.exception("Accept call failed")
+
+        emit("call_error", {
+            "message": "Could not accept the call."
+        })
+
+    finally:
+        db.close()
+
+
+# =========================
+# REJECT INCOMING CALL
+# =========================
+
+@socketio.on("reject_call")
+def reject_call(data):
+
+    if not logged_in():
+        return
+
+    try:
+        call_id = int(data.get("call_id"))
+    except (TypeError, ValueError, AttributeError):
+        return
+
+    current_id = session["user_id"]
+
+    db = get_db()
+
+    try:
+
+        call = db.execute(
+            """
+            SELECT *
+            FROM calls
+            WHERE id = ?
+            AND receiver_id = ?
+            AND status = 'ringing'
+            """,
+            (call_id, current_id)
+        ).fetchone()
+
+        if not call:
+            return
+
+        db.execute(
+            """
+            UPDATE calls
+            SET status = 'rejected',
+                ended_at = CURRENT_TIMESTAMP
+            WHERE id = ?
+            """,
+            (call_id,)
+        )
+
+        db.commit()
+
+        socketio.emit(
+            "call_rejected",
+            {
+                "call_id": call_id
+            },
+            room=user_room(call["caller_id"])
+        )
+
+    except Exception:
+
+        db.rollback()
+
+        app.logger.exception("Reject call failed")
+
+    finally:
+        db.close()
+
+
+# =========================
+# CANCEL OUTGOING CALL
+# =========================
+
+@socketio.on("cancel_call")
+def cancel_call(data):
+
+    if not logged_in():
+        return
+
+    try:
+        call_id = int(data.get("call_id"))
+    except (TypeError, ValueError, AttributeError):
+        return
+
+    current_id = session["user_id"]
+
+    db = get_db()
+
+    try:
+
+        call = db.execute(
+            """
+            SELECT *
+            FROM calls
+            WHERE id = ?
+            AND caller_id = ?
+            AND status = 'ringing'
+            """,
+            (call_id, current_id)
+        ).fetchone()
+
+        if not call:
+            return
+
+        db.execute(
+            """
+            UPDATE calls
+            SET status = 'missed',
+                ended_at = CURRENT_TIMESTAMP
+            WHERE id = ?
+            """,
+            (call_id,)
+        )
+
+        db.commit()
+
+        socketio.emit(
+            "call_ended",
+            {
+                "call_id": call_id,
+                "reason": "cancelled"
+            },
+            room=user_room(call["receiver_id"])
+        )
+
+    except Exception:
+
+        db.rollback()
+
+        app.logger.exception("Cancel call failed")
+
+    finally:
+        db.close()
+
+
+# =========================
+# END ACTIVE CALL
+# =========================
+
+@socketio.on("end_call")
+def end_call(data):
+
+    if not logged_in():
+        return
+
+    try:
+        call_id = int(data.get("call_id"))
+    except (TypeError, ValueError, AttributeError):
+        return
+
+    current_id = session["user_id"]
+
+    db = get_db()
+
+    try:
+
+        call = db.execute(
+            """
+            SELECT *
+            FROM calls
+            WHERE id = ?
+            AND (
+                caller_id = ?
+                OR receiver_id = ?
+            )
+            AND status IN ('ringing', 'ongoing')
+            """,
+            (
+                call_id,
+                current_id,
+                current_id
+            )
+        ).fetchone()
+
+        if not call:
+            return
+
+        other_user = (
+            call["receiver_id"]
+            if current_id == call["caller_id"]
+            else call["caller_id"]
+        )
+
+        new_status = (
+            "missed"
+            if call["status"] == "ringing"
+            else "ended"
+        )
+
+        db.execute(
+            """
+            UPDATE calls
+            SET status = ?,
+                ended_at = CURRENT_TIMESTAMP
+            WHERE id = ?
+            """,
+            (
+                new_status,
+                call_id
+            )
+        )
+
+        db.commit()
+
+        socketio.emit(
+            "call_ended",
+            {
+                "call_id": call_id,
+                "reason": new_status
+            },
+            room=user_room(other_user)
+        )
+
+        emit("call_ended", {
+            "call_id": call_id,
+            "reason": new_status
+        })
+
+    except Exception:
+
+        db.rollback()
+
+        app.logger.exception("End call failed")
+
+    finally:
+        db.close()
+
+
+# =========================
+# WEBRTC SIGNALING SECURITY
+# =========================
+
+def get_call_for_user(call_id, current_id):
+
+    db = get_db()
+
+    try:
+
+        return db.execute(
+            """
+            SELECT *
+            FROM calls
+            WHERE id = ?
+            AND (
+                caller_id = ?
+                OR receiver_id = ?
+            )
+            AND status = 'ongoing'
+            """,
+            (
+                call_id,
+                current_id,
+                current_id
+            )
+        ).fetchone()
+
+    finally:
+        db.close()
+
+
+def relay_call_signal(event_name, data, field_name):
+
+    if not logged_in():
+        return
+
+    if not isinstance(data, dict):
+        return
+
+    try:
+        call_id = int(data.get("call_id"))
+    except (TypeError, ValueError):
+        return
+
+    signal_data = data.get(field_name)
+
+    if signal_data is None:
+        return
+
+    current_id = session["user_id"]
+
+    call = get_call_for_user(
+        call_id,
+        current_id
+    )
+
+    if not call:
+        return
+
+    other_user = (
+        call["receiver_id"]
+        if current_id == call["caller_id"]
+        else call["caller_id"]
+    )
+
+    socketio.emit(
+        event_name,
+        {
+            "call_id": call_id,
+            field_name: signal_data,
+            "from_user_id": current_id
+        },
+        room=user_room(other_user)
+    )
+
+
+# =========================
+# WEBRTC OFFER
+# =========================
+
+@socketio.on("webrtc_offer")
+def webrtc_offer(data):
+
+    relay_call_signal(
+        "webrtc_offer",
+        data,
+        "offer"
+    )
+
+
+# =========================
+# WEBRTC ANSWER
+# =========================
+
+@socketio.on("webrtc_answer")
+def webrtc_answer(data):
+
+    relay_call_signal(
+        "webrtc_answer",
+        data,
+        "answer"
+    )
+
+
+# =========================
+# ICE CANDIDATES
+# =========================
+
+@socketio.on("ice_candidate")
+def ice_candidate(data):
+
+    relay_call_signal(
+        "ice_candidate",
+        data,
+        "candidate"
     )
 
 
@@ -569,32 +1135,11 @@ def send_media():
         flash("User not found.")
         return redirect(url_for("home"))
 
-    # Supported attachment fields
     uploads = [
-        (
-            "picture",
-            IMAGE_FOLDER,
-            ALLOWED_IMAGE,
-            "image"
-        ),
-        (
-            "voice",
-            VOICE_FOLDER,
-            ALLOWED_AUDIO,
-            "audio"
-        ),
-        (
-            "document",
-            DOCUMENT_FOLDER,
-            ALLOWED_DOCUMENT,
-            "document"
-        ),
-        (
-            "video",
-            VIDEO_FOLDER,
-            ALLOWED_VIDEO,
-            "video"
-        )
+        ("picture", IMAGE_FOLDER, ALLOWED_IMAGE, "image"),
+        ("voice", VOICE_FOLDER, ALLOWED_AUDIO, "audio"),
+        ("document", DOCUMENT_FOLDER, ALLOWED_DOCUMENT, "document"),
+        ("video", VIDEO_FOLDER, ALLOWED_VIDEO, "video")
     ]
 
     selected = []
@@ -605,12 +1150,7 @@ def send_media():
 
         if uploaded_file and uploaded_file.filename:
             selected.append(
-                (
-                    uploaded_file,
-                    folder,
-                    allowed,
-                    media_type
-                )
+                (uploaded_file, folder, allowed, media_type)
             )
 
     if len(selected) != 1:
@@ -1136,7 +1676,8 @@ def too_large(error):
 
 if __name__ == "__main__":
 
-    app.run(
+    socketio.run(
+        app,
         host="0.0.0.0",
         port=int(os.environ.get("PORT", 5000)),
         debug=False
