@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -34,6 +33,9 @@
         header a {
             color: white;
             text-decoration: none;
+            background: #1685ff;
+            padding: 10px 14px;
+            border-radius: 8px;
         }
 
         .upload {
@@ -116,7 +118,9 @@
 
 <header>
     <h2>ChatUp Shorts</h2>
-    <a href="{{ url_for('chat') }}">Back to Chat</a>
+
+    <!-- Corrected: returns to ChatUp home page -->
+    <a href="{{ url_for('home') }}">Back to Chat</a>
 </header>
 
 {% with messages = get_flashed_messages() %}
@@ -197,4 +201,3 @@
 
 </body>
 </html>
-
