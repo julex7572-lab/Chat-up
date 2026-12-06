@@ -453,17 +453,17 @@ header {
 
 <nav class="bottom-nav">
 
-    <a class="selected" href="/">
+    <a class="selected" href="{{ url_for('home') }}">
         <span>💬</span>
         Chats
     </a>
 
-    <a href="/status">
+    <a href="{{ url_for('status') if logged_in else url_for('login') }}">
         <span>⭕</span>
         Updates
     </a>
 
-    <a href="#calls">
+    <a href="{{ url_for('calls') if logged_in else url_for('login') }}">
         <span>📞</span>
         Calls
     </a>
