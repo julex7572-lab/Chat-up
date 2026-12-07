@@ -62,7 +62,7 @@ create_tables()
 # =========================
 
 def run_chatup_migrations():
-    """Add deletion support without removing existing messages."""
+    """Add deletion and View Once support safely."""
 
     db = get_db()
 
@@ -1387,6 +1387,8 @@ def chat():
                         m.*,
                         u.username AS sender_username,
 
+                        a.id AS attachment_id,
+
                         CASE
                             WHEN m.deleted_for_everyone = 1
                             THEN NULL
@@ -2332,4 +2334,4 @@ if __name__ == "__main__":
         host="0.0.0.0",
         port=int(os.environ.get("PORT", 5000)),
         debug=False
-    )
+        )
