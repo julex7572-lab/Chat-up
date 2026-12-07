@@ -12,6 +12,20 @@ def get_db():
     return connection
 
 
+def add_column_if_missing(cursor, table, column, definition):
+    columns = {
+        row["name"]
+        for row in cursor.execute(
+            f"PRAGMA table_info({table})"
+        ).fetchall()
+    }
+
+    if column not in columns:
+        cursor.execute(
+            f"ALTER TABLE {table} ADD COLUMN {column} {definition}"
+        )
+
+
 def create_tables():
     connection = get_db()
     cursor = connection.cursor()
@@ -28,25 +42,14 @@ def create_tables():
         )
     """)
 
-    # SAFE DATABASE MIGRATION
-    columns = {
-        row["name"]
-        for row in cursor.execute(
-            "PRAGMA table_info(users)"
-        ).fetchall()
-    }
+    add_column_if_missing(cursor, "users", "uid", "TEXT")
 
-    if "uid" not in columns:
-        cursor.execute(
-            "ALTER TABLE users ADD COLUMN uid TEXT"
-        )
-
-    if "phone_search_enabled" not in columns:
-        cursor.execute("""
-            ALTER TABLE users
-            ADD COLUMN phone_search_enabled INTEGER
-            NOT NULL DEFAULT 1
-        """)
+    add_column_if_missing(
+        cursor,
+        "users",
+        "phone_search_enabled",
+        "INTEGER NOT NULL DEFAULT 1"
+    )
 
     # GIVE EXISTING ACCOUNTS UNIQUE CHATUP IDS
     existing_users = cursor.execute("""
@@ -105,6 +108,14 @@ def create_tables():
         )
     """)
 
+    # SAFE MESSAGE MIGRATION
+    add_column_if_missing(
+        cursor,
+        "messages",
+        "deleted_for_everyone",
+        "INTEGER NOT NULL DEFAULT 0"
+    )
+
     # SHORT VIDEOS
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS videos (
@@ -142,6 +153,36 @@ def create_tables():
         )
     """)
 
+    # SAFE VIEW ONCE MIGRATIONS
+    add_column_if_missing(
+        cursor,
+        "message_attachments",
+        "view_once",
+        "INTEGER NOT NULL DEFAULT 0"
+    )
+
+    add_column_if_missing(
+        cursor,
+        "message_attachments",
+        "viewed_at",
+        "TIMESTAMP"
+    )
+
+    # DELETE FOR ME
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS message_deletions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            message_id INTEGER NOT NULL,
+            user_id INTEGER NOT NULL,
+            deleted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+            UNIQUE(message_id, user_id),
+
+            FOREIGN KEY(message_id) REFERENCES messages(id),
+            FOREIGN KEY(user_id) REFERENCES users(id)
+        )
+    """)
+
     # STATUS UPDATES
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS statuses (
@@ -167,7 +208,6 @@ def create_tables():
             updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
             CHECK(sender_id != receiver_id),
-
             UNIQUE(sender_id, receiver_id),
 
             FOREIGN KEY(sender_id) REFERENCES users(id),
@@ -299,7 +339,7 @@ def create_tables():
         )
     """)
 
-    # SEARCH AND FRIENDSHIP INDEXES
+    # INDEXES
     cursor.execute("""
         CREATE INDEX IF NOT EXISTS
         idx_friend_requests_receiver
@@ -322,6 +362,18 @@ def create_tables():
         CREATE INDEX IF NOT EXISTS
         idx_blocked_users_blocker
         ON blocked_users(blocker_id)
+    """)
+
+    cursor.execute("""
+        CREATE INDEX IF NOT EXISTS
+        idx_attachments_message
+        ON message_attachments(message_id)
+    """)
+
+    cursor.execute("""
+        CREATE INDEX IF NOT EXISTS
+        idx_message_deletions_user
+        ON message_deletions(user_id, message_id)
     """)
 
     connection.commit()
