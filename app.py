@@ -1,4 +1,3 @@
-
 import os
 import re
 import secrets
@@ -26,18 +25,15 @@ from database import get_db, create_tables
 # =========================
 
 app = Flask(__name__)
-
 app.secret_key = os.environ.get(
     "SECRET_KEY",
     "development-key-change-before-deployment"
 )
-
 app.config["MAX_CONTENT_LENGTH"] = 50 * 1024 * 1024
 
 socketio = SocketIO(app, async_mode="threading")
 
 UPLOAD_ROOT = os.path.join(app.root_path, "static", "uploads")
-
 VIDEO_FOLDER = os.path.join(UPLOAD_ROOT, "videos")
 IMAGE_FOLDER = os.path.join(UPLOAD_ROOT, "images")
 VOICE_FOLDER = os.path.join(UPLOAD_ROOT, "voices")
@@ -45,24 +41,89 @@ DOCUMENT_FOLDER = os.path.join(UPLOAD_ROOT, "documents")
 STATUS_FOLDER = os.path.join(UPLOAD_ROOT, "statuses")
 
 for folder in (
-    VIDEO_FOLDER,
-    IMAGE_FOLDER,
-    VOICE_FOLDER,
-    DOCUMENT_FOLDER,
-    STATUS_FOLDER
+    VIDEO_FOLDER, IMAGE_FOLDER, VOICE_FOLDER,
+    DOCUMENT_FOLDER, STATUS_FOLDER
 ):
     os.makedirs(folder, exist_ok=True)
 
 ALLOWED_VIDEO = {"mp4", "webm", "mov"}
 ALLOWED_IMAGE = {"jpg", "jpeg", "png", "webp", "gif"}
 ALLOWED_AUDIO = {"webm", "ogg", "mp3", "wav", "m4a", "mp4"}
-
 ALLOWED_DOCUMENT = {
     "pdf", "doc", "docx", "txt",
     "xls", "xlsx", "ppt", "pptx", "csv"
 }
 
 create_tables()
+
+
+# =========================
+# DATABASE MIGRATIONS
+# =========================
+
+def run_chatup_migrations():
+    """Add deletion support without removing existing messages."""
+
+    db = get_db()
+
+    try:
+        message_columns = {
+            row["name"]
+            for row in db.execute(
+                "PRAGMA table_info(messages)"
+            ).fetchall()
+        }
+
+        if "deleted_for_everyone" not in message_columns:
+            db.execute("""
+                ALTER TABLE messages
+                ADD COLUMN deleted_for_everyone INTEGER
+                NOT NULL DEFAULT 0
+            """)
+
+        attachment_columns = {
+            row["name"]
+            for row in db.execute(
+                "PRAGMA table_info(message_attachments)"
+            ).fetchall()
+        }
+
+        if "view_once" not in attachment_columns:
+            db.execute("""
+                ALTER TABLE message_attachments
+                ADD COLUMN view_once INTEGER NOT NULL DEFAULT 0
+            """)
+
+        if "viewed_at" not in attachment_columns:
+            db.execute("""
+                ALTER TABLE message_attachments
+                ADD COLUMN viewed_at TIMESTAMP
+            """)
+
+        db.execute("""
+            CREATE TABLE IF NOT EXISTS message_deletions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                message_id INTEGER NOT NULL,
+                user_id INTEGER NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE(message_id, user_id),
+                FOREIGN KEY(message_id) REFERENCES messages(id),
+                FOREIGN KEY(user_id) REFERENCES users(id)
+            )
+        """)
+
+        db.commit()
+
+    except Exception:
+        db.rollback()
+        app.logger.exception("ChatUp database migration failed")
+        raise
+
+    finally:
+        db.close()
+
+
+run_chatup_migrations()
 
 
 # =========================
@@ -97,7 +158,6 @@ def save_upload(file, folder, allowed_extensions):
     )
 
     file.save(os.path.join(folder, filename))
-
     return filename
 
 
@@ -115,8 +175,7 @@ def are_friends(db, user_a, user_b):
 
     friendship = db.execute(
         """
-        SELECT id
-        FROM friends
+        SELECT id FROM friends
         WHERE user1_id = ? AND user2_id = ?
         """,
         (low_id, high_id)
@@ -127,8 +186,7 @@ def are_friends(db, user_a, user_b):
 
     blocked = db.execute(
         """
-        SELECT id
-        FROM blocked_users
+        SELECT id FROM blocked_users
         WHERE
             (blocker_id = ? AND blocked_id = ?)
             OR
@@ -149,7 +207,6 @@ def get_private_recipient(username):
     db = get_db()
 
     try:
-
         recipient = db.execute(
             """
             SELECT id, username
@@ -250,7 +307,6 @@ def call_user(data):
     db = get_db()
 
     try:
-
         if not are_friends(db, caller_id, receiver_id):
             emit("call_error", {
                 "message": "You can only call accepted friends."
@@ -297,14 +353,11 @@ def call_user(data):
             call_data,
             room=user_room(receiver_id)
         )
-
         emit("call_started", call_data)
 
     except Exception:
-
         db.rollback()
         app.logger.exception("Call creation failed")
-
         emit("call_error", {
             "message": "Could not start the call."
         })
@@ -332,7 +385,6 @@ def accept_call(data):
     db = get_db()
 
     try:
-
         call = db.execute(
             """
             SELECT *
@@ -360,7 +412,6 @@ def accept_call(data):
             "UPDATE calls SET status = 'ongoing' WHERE id = ?",
             (call_id,)
         )
-
         db.commit()
 
         call_data = {
@@ -373,14 +424,11 @@ def accept_call(data):
             call_data,
             room=user_room(call["caller_id"])
         )
-
         emit("call_accepted", call_data)
 
     except Exception:
-
         db.rollback()
         app.logger.exception("Accept call failed")
-
         emit("call_error", {
             "message": "Could not accept the call."
         })
@@ -408,7 +456,6 @@ def reject_call(data):
     db = get_db()
 
     try:
-
         call = db.execute(
             """
             SELECT *
@@ -432,7 +479,6 @@ def reject_call(data):
             """,
             (call_id,)
         )
-
         db.commit()
 
         socketio.emit(
@@ -442,7 +488,6 @@ def reject_call(data):
         )
 
     except Exception:
-
         db.rollback()
         app.logger.exception("Reject call failed")
 
@@ -469,7 +514,6 @@ def cancel_call(data):
     db = get_db()
 
     try:
-
         call = db.execute(
             """
             SELECT *
@@ -493,7 +537,6 @@ def cancel_call(data):
             """,
             (call_id,)
         )
-
         db.commit()
 
         socketio.emit(
@@ -503,7 +546,6 @@ def cancel_call(data):
         )
 
     except Exception:
-
         db.rollback()
         app.logger.exception("Cancel call failed")
 
@@ -530,7 +572,6 @@ def end_call(data):
     db = get_db()
 
     try:
-
         call = db.execute(
             """
             SELECT *
@@ -563,7 +604,6 @@ def end_call(data):
             """,
             (new_status, call_id)
         )
-
         db.commit()
 
         payload = {
@@ -576,11 +616,9 @@ def end_call(data):
             payload,
             room=user_room(other_user)
         )
-
         emit("call_ended", payload)
 
     except Exception:
-
         db.rollback()
         app.logger.exception("End call failed")
 
@@ -597,7 +635,6 @@ def get_call_for_user(call_id, current_id):
     db = get_db()
 
     try:
-
         return db.execute(
             """
             SELECT *
@@ -629,7 +666,6 @@ def relay_call_signal(event_name, data, field_name):
         return
 
     current_id = session["user_id"]
-
     call = get_call_for_user(call_id, current_id)
 
     if not call:
@@ -682,7 +718,6 @@ def home():
         db = get_db()
 
         try:
-
             chats = db.execute(
                 """
                 SELECT
@@ -690,12 +725,24 @@ def home():
                     u.username,
 
                     (
-                        SELECT m.message
+                        SELECT
+                            CASE
+                                WHEN m.deleted_for_everyone = 1
+                                THEN 'This message was deleted'
+                                ELSE m.message
+                            END
                         FROM messages m
-                        WHERE
+                        WHERE (
                             (m.sender_id = u.id AND m.receiver_id = ?)
                             OR
                             (m.sender_id = ? AND m.receiver_id = u.id)
+                        )
+                        AND NOT EXISTS (
+                            SELECT 1
+                            FROM message_deletions d
+                            WHERE d.message_id = m.id
+                            AND d.user_id = ?
+                        )
                         ORDER BY m.id DESC
                         LIMIT 1
                     ) AS last_message,
@@ -703,10 +750,17 @@ def home():
                     (
                         SELECT m.created_at
                         FROM messages m
-                        WHERE
+                        WHERE (
                             (m.sender_id = u.id AND m.receiver_id = ?)
                             OR
                             (m.sender_id = ? AND m.receiver_id = u.id)
+                        )
+                        AND NOT EXISTS (
+                            SELECT 1
+                            FROM message_deletions d
+                            WHERE d.message_id = m.id
+                            AND d.user_id = ?
+                        )
                         ORDER BY m.id DESC
                         LIMIT 1
                     ) AS last_time
@@ -734,20 +788,27 @@ def home():
                     (
                         SELECT MAX(m.id)
                         FROM messages m
-                        WHERE
+                        WHERE (
                             (m.sender_id = u.id AND m.receiver_id = ?)
                             OR
                             (m.sender_id = ? AND m.receiver_id = u.id)
+                        )
+                        AND NOT EXISTS (
+                            SELECT 1
+                            FROM message_deletions d
+                            WHERE d.message_id = m.id
+                            AND d.user_id = ?
+                        )
                     ) DESC,
                     u.username COLLATE NOCASE
                 """,
                 (
-                    current_id, current_id,
-                    current_id, current_id,
+                    current_id, current_id, current_id,
+                    current_id, current_id, current_id,
                     current_id,
                     current_id, current_id,
                     current_id, current_id,
-                    current_id, current_id
+                    current_id, current_id, current_id
                 )
             ).fetchall()
 
@@ -795,7 +856,6 @@ def signup():
         db = get_db()
 
         try:
-
             db.execute(
                 """
                 INSERT INTO users
@@ -809,14 +869,12 @@ def signup():
                     generate_password_hash(password)
                 )
             )
-
             db.commit()
 
             flash("Account created! Please log in.")
             return redirect(url_for("login"))
 
         except Exception as error:
-
             db.rollback()
 
             if "UNIQUE constraint failed" in str(error):
@@ -848,7 +906,6 @@ def login():
         db = get_db()
 
         try:
-
             user = db.execute(
                 """
                 SELECT *
@@ -863,11 +920,9 @@ def login():
             db.close()
 
         if user and check_password_hash(user["password"], password):
-
             session.clear()
             session["user_id"] = user["id"]
             session["username"] = user["username"]
-
             return redirect(url_for("home"))
 
         flash("Incorrect email/phone or password.")
@@ -897,8 +952,6 @@ def add_friends():
             db = get_db()
 
             try:
-
-                # Username and ChatUp UID are exact searches.
                 results = db.execute(
                     """
                     SELECT id, username, uid
@@ -910,21 +963,14 @@ def add_friends():
                     )
                     LIMIT 10
                     """,
-                    (
-                        session["user_id"],
-                        search_term,
-                        search_term
-                    )
+                    (session["user_id"], search_term, search_term)
                 ).fetchall()
 
-                # Phone search is allowed only when the user
-                # has enabled phone-number discovery.
                 if not results:
 
                     phone_digits = normalize_phone(search_term)
 
                     if phone_digits:
-
                         candidates = db.execute(
                             """
                             SELECT id, username, uid, phone
@@ -974,7 +1020,6 @@ def send_friend_request(target_id):
     db = get_db()
 
     try:
-
         target = db.execute(
             "SELECT id FROM users WHERE id = ?",
             (target_id,)
@@ -1021,6 +1066,7 @@ def send_friend_request(target_id):
 
             if existing["status"] == "pending":
                 flash("A friend request is already pending.")
+
             else:
                 db.execute(
                     "DELETE FROM friend_requests WHERE id = ?",
@@ -1035,12 +1081,10 @@ def send_friend_request(target_id):
                     """,
                     (current_id, target_id)
                 )
-
                 db.commit()
                 flash("Friend request sent!")
 
         else:
-
             db.execute(
                 """
                 INSERT INTO friend_requests
@@ -1049,12 +1093,10 @@ def send_friend_request(target_id):
                 """,
                 (current_id, target_id)
             )
-
             db.commit()
             flash("Friend request sent!")
 
     except Exception:
-
         db.rollback()
         app.logger.exception("Friend request failed")
         flash("Could not send friend request.")
@@ -1078,7 +1120,6 @@ def friend_requests():
     db = get_db()
 
     try:
-
         requests_list = db.execute(
             """
             SELECT
@@ -1087,15 +1128,10 @@ def friend_requests():
                 u.id AS sender_id,
                 u.username,
                 u.uid
-
             FROM friend_requests fr
-
-            JOIN users u
-              ON u.id = fr.sender_id
-
+            JOIN users u ON u.id = fr.sender_id
             WHERE fr.receiver_id = ?
             AND fr.status = 'pending'
-
             ORDER BY fr.id DESC
             """,
             (session["user_id"],)
@@ -1124,7 +1160,6 @@ def accept_friend_request(request_id):
     db = get_db()
 
     try:
-
         friend_request = db.execute(
             """
             SELECT *
@@ -1141,7 +1176,6 @@ def accept_friend_request(request_id):
             return redirect(url_for("friend_requests"))
 
         sender_id = friend_request["sender_id"]
-
         low_id = min(current_id, sender_id)
         high_id = max(current_id, sender_id)
 
@@ -1172,7 +1206,6 @@ def accept_friend_request(request_id):
         flash("Friend request accepted!")
 
     except Exception:
-
         db.rollback()
         app.logger.exception("Accept friend request failed")
         flash("Could not accept friend request.")
@@ -1196,7 +1229,6 @@ def reject_friend_request(request_id):
     db = get_db()
 
     try:
-
         db.execute(
             """
             DELETE FROM friend_requests
@@ -1206,7 +1238,6 @@ def reject_friend_request(request_id):
             """,
             (request_id, session["user_id"])
         )
-
         db.commit()
         flash("Friend request rejected.")
 
@@ -1233,7 +1264,6 @@ def remove_friend(friend_id):
     db = get_db()
 
     try:
-
         db.execute(
             """
             DELETE FROM friends
@@ -1241,7 +1271,6 @@ def remove_friend(friend_id):
             """,
             (low_id, high_id)
         )
-
         db.commit()
         flash("Friend removed.")
 
@@ -1272,7 +1301,6 @@ def block_user(target_id):
     db = get_db()
 
     try:
-
         db.execute(
             """
             INSERT OR IGNORE INTO blocked_users
@@ -1305,7 +1333,6 @@ def block_user(target_id):
         flash("User blocked.")
 
     except Exception:
-
         db.rollback()
         app.logger.exception("Block user failed")
         flash("Could not block this user.")
@@ -1332,9 +1359,7 @@ def chat():
     db = get_db()
 
     try:
-
         users = get_friend_users(db, current_id)
-
         recipient = None
         messages = []
 
@@ -1356,27 +1381,46 @@ def chat():
                 recipient = None
 
             if recipient:
-
                 messages = db.execute(
                     """
                     SELECT
                         m.*,
                         u.username AS sender_username,
-                        a.filename AS attachment_filename,
-                        a.media_type AS attachment_type
+
+                        CASE
+                            WHEN m.deleted_for_everyone = 1
+                            THEN NULL
+                            ELSE a.filename
+                        END AS attachment_filename,
+
+                        CASE
+                            WHEN m.deleted_for_everyone = 1
+                            THEN NULL
+                            ELSE a.media_type
+                        END AS attachment_type,
+
+                        COALESCE(a.view_once, 0) AS view_once,
+                        a.viewed_at AS viewed_at
 
                     FROM messages m
 
-                    JOIN users u
-                      ON u.id = m.sender_id
+                    JOIN users u ON u.id = m.sender_id
 
                     LEFT JOIN message_attachments a
                       ON a.message_id = m.id
 
-                    WHERE
+                    WHERE (
                         (m.sender_id = ? AND m.receiver_id = ?)
                         OR
                         (m.sender_id = ? AND m.receiver_id = ?)
+                    )
+
+                    AND NOT EXISTS (
+                        SELECT 1
+                        FROM message_deletions d
+                        WHERE d.message_id = m.id
+                        AND d.user_id = ?
+                    )
 
                     ORDER BY m.created_at, m.id
                     """,
@@ -1384,6 +1428,7 @@ def chat():
                         current_id,
                         recipient["id"],
                         recipient["id"],
+                        current_id,
                         current_id
                     )
                 ).fetchall()
@@ -1430,7 +1475,6 @@ def send_message():
     db = get_db()
 
     try:
-
         db.execute(
             """
             INSERT INTO messages (sender_id, receiver_id, message)
@@ -1438,11 +1482,9 @@ def send_message():
             """,
             (session["user_id"], recipient["id"], message)
         )
-
         db.commit()
 
     except Exception:
-
         db.rollback()
         app.logger.exception("Message sending failed")
         flash("Could not send message.")
@@ -1486,7 +1528,6 @@ def send_media():
     selected = []
 
     for field_name, folder, allowed, media_type in uploads:
-
         uploaded_file = request.files.get(field_name)
 
         if uploaded_file and uploaded_file.filename:
@@ -1500,6 +1541,12 @@ def send_media():
 
     upload, folder, allowed, media_type = selected[0]
 
+    # View Once is only supported for photos and videos.
+    view_once = (
+        request.form.get("view_once") == "on"
+        and media_type in ("image", "video")
+    )
+
     filename = save_upload(upload, folder, allowed)
 
     if not filename:
@@ -1509,7 +1556,6 @@ def send_media():
     db = get_db()
 
     try:
-
         cursor = db.execute(
             """
             INSERT INTO messages (sender_id, receiver_id, message)
@@ -1521,21 +1567,19 @@ def send_media():
         db.execute(
             """
             INSERT INTO message_attachments
-            (message_id, filename, media_type)
-            VALUES (?, ?, ?)
+            (message_id, filename, media_type, view_once)
+            VALUES (?, ?, ?, ?)
             """,
-            (cursor.lastrowid, filename, media_type)
+            (cursor.lastrowid, filename, media_type, int(view_once))
         )
 
         db.commit()
         flash("Attachment sent!")
 
     except Exception:
-
         db.rollback()
 
         path = os.path.join(folder, filename)
-
         if os.path.exists(path):
             os.remove(path)
 
@@ -1549,7 +1593,98 @@ def send_media():
 
 
 # =========================
-# VIEW / DOWNLOAD CHAT FILES
+# DELETE MESSAGE
+# =========================
+
+@app.route("/delete-message/<int:message_id>", methods=["POST"])
+def delete_message(message_id):
+
+    if not logged_in():
+        return redirect(url_for("login"))
+
+    current_id = session["user_id"]
+    action = request.form.get("action", "me")
+    recipient_username = request.form.get("recipient", "").strip()
+
+    if action not in ("me", "everyone"):
+        flash("Invalid delete option.")
+        return chat_redirect(recipient_username)
+
+    db = get_db()
+
+    try:
+        message = db.execute(
+            """
+            SELECT id, sender_id, receiver_id
+            FROM messages
+            WHERE id = ?
+            """,
+            (message_id,)
+        ).fetchone()
+
+        if not message:
+            flash("Message not found.")
+            return chat_redirect(recipient_username)
+
+        if current_id not in (
+            message["sender_id"],
+            message["receiver_id"]
+        ):
+            flash("You cannot delete this message.")
+            return redirect(url_for("home"))
+
+        other_id = (
+            message["receiver_id"]
+            if current_id == message["sender_id"]
+            else message["sender_id"]
+        )
+
+        if not are_friends(db, current_id, other_id):
+            flash("This chat is no longer available.")
+            return redirect(url_for("home"))
+
+        if action == "me":
+            db.execute(
+                """
+                INSERT OR IGNORE INTO message_deletions
+                (message_id, user_id)
+                VALUES (?, ?)
+                """,
+                (message_id, current_id)
+            )
+            db.commit()
+            flash("Message deleted for you.")
+
+        else:
+            if current_id != message["sender_id"]:
+                flash("Only the sender can delete for everyone.")
+                return chat_redirect(recipient_username)
+
+            db.execute(
+                """
+                UPDATE messages
+                SET deleted_for_everyone = 1,
+                    message = 'This message was deleted'
+                WHERE id = ?
+                """,
+                (message_id,)
+            )
+            db.commit()
+            flash("Message deleted for everyone.")
+
+    except Exception:
+        db.rollback()
+        app.logger.exception("Message deletion failed")
+        flash("Could not delete this message.")
+
+    finally:
+        db.close()
+
+    return chat_redirect(recipient_username)
+
+
+# =========================
+# VIEW / DOWNLOAD NORMAL CHAT FILES
 # =========================
 
 @app.route("/uploads/<media_type>/<filename>")
@@ -1569,10 +1704,10 @@ def view_upload(media_type, filename):
         return "Not found", 404
 
     folder, expected_type = folders[media_type]
+    current_id = session["user_id"]
     db = get_db()
 
     try:
-
         attachment = db.execute(
             """
             SELECT a.id
@@ -1581,6 +1716,8 @@ def view_upload(media_type, filename):
 
             WHERE a.filename = ?
             AND a.media_type = ?
+            AND COALESCE(a.view_once, 0) = 0
+            AND COALESCE(m.deleted_for_everyone, 0) = 0
 
             AND (
                 (m.sender_id = ? AND m.receiver_id IN (
@@ -1601,15 +1738,28 @@ def view_upload(media_type, filename):
                     WHERE user1_id = ? OR user2_id = ?
                 ))
             )
+
+            AND NOT EXISTS (
+                SELECT 1
+                FROM blocked_users b
+                WHERE
+                    (b.blocker_id = ? AND b.blocked_id =
+                        CASE WHEN m.sender_id = ? THEN m.receiver_id
+                             ELSE m.sender_id END)
+                    OR
+                    (b.blocked_id = ? AND b.blocker_id =
+                        CASE WHEN m.sender_id = ? THEN m.receiver_id
+                             ELSE m.sender_id END)
+            )
             """,
             (
                 filename, expected_type,
-                session["user_id"],
-                session["user_id"],
-                session["user_id"], session["user_id"],
-                session["user_id"],
-                session["user_id"],
-                session["user_id"], session["user_id"]
+                current_id,
+                current_id, current_id, current_id,
+                current_id,
+                current_id, current_id, current_id,
+                current_id, current_id,
+                current_id, current_id
             )
         ).fetchone()
 
@@ -1627,6 +1777,113 @@ def view_upload(media_type, filename):
 
 
 # =========================
+# VIEW ONCE MEDIA
+# =========================
+
+@app.route("/view-once/<int:attachment_id>")
+def view_once_media(attachment_id):
+
+    if not logged_in():
+        return redirect(url_for("login"))
+
+    current_id = session["user_id"]
+    db = get_db()
+
+    try:
+        # Lock the SQLite write transaction so two requests cannot
+        # successfully open the same View Once attachment.
+        db.execute("BEGIN IMMEDIATE")
+
+        attachment = db.execute(
+            """
+            SELECT
+                a.id,
+                a.filename,
+                a.media_type,
+                a.view_once,
+                a.viewed_at,
+                m.sender_id,
+                m.receiver_id,
+                m.deleted_for_everyone
+
+            FROM message_attachments a
+            JOIN messages m ON m.id = a.message_id
+
+            WHERE a.id = ?
+            """,
+            (attachment_id,)
+        ).fetchone()
+
+        if not attachment:
+            db.rollback()
+            return "Media not found.", 404
+
+        # Only the recipient can open View Once media.
+        if attachment["receiver_id"] != current_id:
+            db.rollback()
+            return "This media is not available to you.", 403
+
+        if not are_friends(
+            db, current_id, attachment["sender_id"]
+        ):
+            db.rollback()
+            return "This media is not available.", 404
+
+        if attachment["media_type"] not in ("image", "video"):
+            db.rollback()
+            return "Unsupported media type.", 404
+
+        if not attachment["view_once"]:
+            db.rollback()
+            return "This is not View Once media.", 404
+
+        if attachment["deleted_for_everyone"]:
+            db.rollback()
+            return "This message was deleted.", 404
+
+        if attachment["viewed_at"] is not None:
+            db.rollback()
+            return "This View Once media has already been opened.", 410
+
+        update = db.execute(
+            """
+            UPDATE message_attachments
+            SET viewed_at = CURRENT_TIMESTAMP
+            WHERE id = ?
+            AND view_once = 1
+            AND viewed_at IS NULL
+            """,
+            (attachment_id,)
+        )
+
+        if update.rowcount != 1:
+            db.rollback()
+            return "This View Once media has already been opened.", 410
+
+        filename = attachment["filename"]
+        media_type = attachment["media_type"]
+        db.commit()
+
+    except Exception:
+        db.rollback()
+        app.logger.exception("View Once opening failed")
+        return "Could not open this media.", 500
+
+    finally:
+        db.close()
+
+    folder = (
+        IMAGE_FOLDER if media_type == "image"
+        else VIDEO_FOLDER
+    )
+
+    if not os.path.isfile(os.path.join(folder, filename)):
+        return "Media file not found.", 404
+
+    return send_from_directory(folder, filename)
+
+
+# =========================
 # STATUS UPDATES PAGE
 # =========================
 
@@ -1640,7 +1897,6 @@ def status():
     current_id = session["user_id"]
 
     try:
-
         expired = db.execute(
             """
             SELECT filename
@@ -1656,13 +1912,10 @@ def status():
             WHERE datetime(expires_at) <= datetime('now')
             """
         )
-
         db.commit()
 
         for item in expired:
-
             path = os.path.join(STATUS_FOLDER, item["filename"])
-
             if os.path.isfile(path):
                 os.remove(path)
 
@@ -1752,7 +2005,6 @@ def create_status():
     db = get_db()
 
     try:
-
         db.execute(
             """
             INSERT INTO statuses
@@ -1761,12 +2013,10 @@ def create_status():
             """,
             (session["user_id"], filename, text_content, media_type)
         )
-
         db.commit()
         flash("Your status has been shared!")
 
     except Exception:
-
         db.rollback()
 
         if filename:
@@ -1796,7 +2046,6 @@ def status_upload(filename):
     db = get_db()
 
     try:
-
         status_file = db.execute(
             """
             SELECT id
@@ -1846,7 +2095,6 @@ def shorts():
     db = get_db()
 
     try:
-
         videos = db.execute(
             """
             SELECT videos.*, users.username
@@ -1892,7 +2140,6 @@ def upload_video():
     db = get_db()
 
     try:
-
         db.execute(
             """
             INSERT INTO videos (user_id, filename, caption)
@@ -1900,16 +2147,13 @@ def upload_video():
             """,
             (session["user_id"], filename, caption)
         )
-
         db.commit()
         flash("Video uploaded!")
 
     except Exception:
-
         db.rollback()
 
         path = os.path.join(VIDEO_FOLDER, filename)
-
         if os.path.exists(path):
             os.remove(path)
 
@@ -1965,7 +2209,6 @@ def calls():
     db = get_db()
 
     try:
-
         call_history = db.execute(
             """
             SELECT
@@ -2018,7 +2261,6 @@ def privacy():
     db = get_db()
 
     try:
-
         if request.method == "POST":
 
             enabled = (
