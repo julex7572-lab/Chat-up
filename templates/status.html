@@ -17,8 +17,6 @@ body {
     padding-bottom: 85px;
 }
 
-/* HEADER */
-
 header {
     padding: 18px 16px;
     background: #052b15;
@@ -64,16 +62,12 @@ header {
     font-size: 23px;
 }
 
-/* SECTIONS */
-
 .section {
     padding: 18px 16px 8px;
     color: #00e676;
     font-size: 14px;
     font-weight: bold;
 }
-
-/* STATUS LIST */
 
 .status-list {
     display: flex;
@@ -120,8 +114,6 @@ header {
     white-space: nowrap;
     text-overflow: ellipsis;
 }
-
-/* ADD STATUS */
 
 .add-status {
     display: block;
@@ -383,15 +375,11 @@ header {
 
 <body>
 
-<!-- HEADER -->
-
 <header>
     <div class="top-row">
-
         <div class="logo">ChatUp</div>
 
         <div class="top-icons">
-
             <a href="{{ url_for('home') }}"
                aria-label="Chats">💬</a>
 
@@ -401,12 +389,9 @@ header {
                 <span>▶️</span>
                 Videos
             </a>
-
         </div>
     </div>
 </header>
-
-<!-- MY STATUS -->
 
 <div class="section">MY STATUS</div>
 
@@ -415,7 +400,6 @@ header {
 </button>
 
 <div class="create-box" id="createBox">
-
     <form method="POST"
           action="{{ url_for('create_status') }}"
           enctype="multipart/form-data">
@@ -437,12 +421,8 @@ header {
                 onclick="toggleCreate()">
             Cancel
         </button>
-
     </form>
-
 </div>
-
-<!-- RECENT UPDATES -->
 
 <div class="section">RECENT UPDATES</div>
 
@@ -457,18 +437,12 @@ header {
             onclick="openStatus({{ loop.index0 }})">
 
         <div class="status-avatar">
-
             {% if status.filename and status.media_type == 'image' %}
-
                 <img src="{{ url_for('status_upload', filename=status.filename) }}"
                      alt="Status">
-
             {% else %}
-
                 👤
-
             {% endif %}
-
         </div>
 
         <span class="status-name">
@@ -489,18 +463,12 @@ header {
 
 </div>
 
-<!-- SETTINGS MENU -->
-
 <div class="settings-menu" id="settingsMenu">
-
-    <div class="settings-title">
-        ⚙️ Settings
-    </div>
+    <div class="settings-title">⚙️ Settings</div>
 
     <a href="{{ url_for('logout') }}" class="logout-link">
         ↪ Log out
     </a>
-
 </div>
 
 <!-- BOTTOM NAVIGATION -->
@@ -517,7 +485,7 @@ header {
         Updates
     </a>
 
-    <a href="#">
+    <a href="{{ url_for('calls') }}">
         <span>📞</span>
         Calls
     </a>
@@ -525,10 +493,8 @@ header {
     <button type="button"
             id="settingsButton"
             aria-label="Settings">
-
         <span>⚙️</span>
         Settings
-
     </button>
 
 </nav>
@@ -578,8 +544,6 @@ const statuses = [
 ];
 
 let currentStatus = 0;
-
-/* CREATE STATUS */
 
 function toggleCreate() {
     const box = document.getElementById("createBox");
@@ -641,7 +605,7 @@ function showStatus() {
 
         const img = document.createElement("img");
         img.src = status.media;
-        img.alt = "Status image";
+        img.alt = "Status";
         content.appendChild(img);
 
     } else if (status.media && status.type === "video") {
