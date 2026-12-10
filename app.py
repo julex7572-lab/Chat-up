@@ -356,6 +356,10 @@ def get_friend_users(db, current_id):
     ).fetchall()
 
 
+# =====================================================
+# EXPIRE OLD RINGING CALLS
+# =====================================================
+
 def expire_ringing_calls(db):
     db.execute("""
         UPDATE calls
@@ -363,6 +367,8 @@ def expire_ringing_calls(db):
             ended_at = CURRENT_TIMESTAMP
         WHERE status = 'ringing'
         AND datetime(started_at) <= datetime('now', '-60 seconds')
+    """)
+
 
 # =====================================================
 # SOCKET.IO AUTHENTICATION
@@ -1049,7 +1055,6 @@ def login():
 
     if request.method == "POST":
 
-        # Supports the current template and older form versions.
         identity = (
             request.form.get("login")
             or request.form.get("identity")
@@ -1065,10 +1070,11 @@ def login():
                 """
                 SELECT *
                 FROM users
-                WHERE email = ? COLLATE NOCASE
-                OR phone = ?
+                WHERE username = ? COLLATE NOCASE
+                   OR email = ? COLLATE NOCASE
+                   OR phone = ?
                 """,
-                (identity.lower(), identity)
+                (identity, identity.lower(), identity)
             ).fetchone()
 
         finally:
@@ -1080,7 +1086,7 @@ def login():
             session["username"] = user["username"]
             return redirect(url_for("home"))
 
-        flash("Incorrect email/phone or password.")
+        flash("Incorrect username, email/phone or password.")
 
     return render_template("login.html")
 
@@ -1939,7 +1945,6 @@ def view_upload(media_type, filename):
                 WHERE d.message_id = m.id
                 AND d.user_id = ?
             )
-
             """,
             (
                 filename,
@@ -2077,7 +2082,6 @@ def view_once_media(attachment_id):
 
         path = os.path.join(folder, attachment["filename"])
 
-        # Do not consume View Once if its file is missing.
         if not os.path.isfile(path):
             db.rollback()
             return "Media file not found.", 404
