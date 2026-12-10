@@ -1,183 +1,222 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ChatUp Shorts</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ChatUp - Shorts</title>
 
-    <style>
-        * {
-            box-sizing: border-box;
-        }
+<style>
+*{box-sizing:border-box}
 
-        body {
-            margin: 0;
-            font-family: Arial, sans-serif;
-            background: #080d18;
-            color: white;
-        }
+body{
+    margin:0;
+    background:#03130b;
+    color:white;
+    font-family:Arial,sans-serif;
+    padding-bottom:85px;
+}
 
-        header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 16px;
-            background: #111a2e;
-        }
+header{
+    background:#052b15;
+    padding:16px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    position:sticky;
+    top:0;
+    z-index:10;
+}
 
-        header h2 {
-            margin: 0;
-            color: #55aaff;
-        }
+header h2{margin:0;color:#00e676}
 
-        header a {
-            color: white;
-            text-decoration: none;
-            background: #1685ff;
-            padding: 10px 14px;
-            border-radius: 8px;
-        }
+header a{
+    color:white;
+    text-decoration:none;
+    font-size:14px;
+}
 
-        .upload {
-            margin: 15px;
-            padding: 18px;
-            background: #15213a;
-            border-radius: 12px;
-        }
+.container{
+    width:100%;
+    max-width:650px;
+    margin:auto;
+    padding:15px;
+}
 
-        .upload h3 {
-            margin-top: 0;
-        }
+.upload-box{
+    background:#092719;
+    border:1px solid #174b30;
+    border-radius:14px;
+    padding:16px;
+    margin-bottom:22px;
+}
 
-        input, textarea, button {
-            width: 100%;
-            margin-top: 10px;
-            padding: 12px;
-            border: none;
-            border-radius: 8px;
-            font-size: 15px;
-        }
+.upload-box h3{margin-top:0}
 
-        button {
-            background: #1685ff;
-            color: white;
-            font-weight: bold;
-            cursor: pointer;
-        }
+input,textarea{
+    width:100%;
+    background:#03130b;
+    border:1px solid #28553b;
+    border-radius:9px;
+    padding:12px;
+    color:white;
+    margin:8px 0;
+}
 
-        .video-feed {
-            max-width: 500px;
-            margin: 20px auto;
-            padding: 10px;
-        }
+input[type=file]{padding:10px}
 
-        .video-card {
-            margin-bottom: 25px;
-            background: #15213a;
-            border-radius: 12px;
-            overflow: hidden;
-        }
+button{
+    border:0;
+    background:#00e676;
+    color:#03130b;
+    padding:12px 18px;
+    border-radius:9px;
+    font-weight:bold;
+    cursor:pointer;
+}
 
-        video {
-            width: 100%;
-            max-height: 650px;
-            display: block;
-            background: black;
-        }
+.video-card{
+    background:#092719;
+    border:1px solid #174b30;
+    border-radius:14px;
+    overflow:hidden;
+    margin-bottom:22px;
+}
 
-        .video-info {
-            padding: 14px;
-        }
+.video-card video{
+    display:block;
+    width:100%;
+    max-height:650px;
+    background:black;
+}
 
-        .video-info h4 {
-            margin: 0 0 8px;
-            color: #55aaff;
-        }
+.video-info{padding:14px}
 
-        .video-info p {
-            margin: 0;
-            overflow-wrap: anywhere;
-        }
+.video-info strong{color:#00e676}
 
-        .empty {
-            text-align: center;
-            padding: 35px 10px;
-            color: #b9c5d8;
-        }
+.video-info p{
+    margin-bottom:0;
+    overflow-wrap:anywhere;
+}
 
-        .message {
-            margin: 10px 15px;
-            padding: 10px;
-            background: #173d2b;
-            border-radius: 8px;
-        }
-    </style>
+.empty{
+    text-align:center;
+    padding:45px 15px;
+    color:#a8c5b3;
+}
+
+.flash{
+    background:#173d27;
+    border:1px solid #286b43;
+    padding:12px;
+    border-radius:9px;
+    margin-bottom:12px;
+}
+
+.bottom-nav{
+    position:fixed;
+    bottom:0;
+    left:0;
+    width:100%;
+    background:#052b15;
+    display:flex;
+    justify-content:space-around;
+    padding:13px 5px;
+    border-top:1px solid #174b30;
+    z-index:20;
+}
+
+.bottom-nav a{
+    color:#c8d8ce;
+    text-decoration:none;
+    font-size:12px;
+    text-align:center;
+}
+
+.bottom-nav a.active{
+    color:#00e676;
+    font-weight:bold;
+}
+
+@media(min-width:700px){
+    .container{padding-top:25px}
+}
+</style>
 </head>
 
 <body>
 
 <header>
     <h2>ChatUp Shorts</h2>
-
-    <!-- Corrected: returns to ChatUp home page -->
-    <a href="{{ url_for('home') }}">Back to Chat</a>
+    <a href="{{ url_for('home') }}">Back to Chats</a>
 </header>
 
-{% with messages = get_flashed_messages() %}
-    {% if messages %}
+<main class="container">
+
+    {% with messages = get_flashed_messages() %}
         {% for message in messages %}
-            <div class="message">{{ message }}</div>
+            <div class="flash">{{ message }}</div>
         {% endfor %}
-    {% endif %}
-{% endwith %}
+    {% endwith %}
 
-<section class="upload">
-    <h3>Upload a Short Video</h3>
+    <section class="upload-box">
+        <h3>Upload a Short</h3>
 
-    <form action="{{ url_for('upload_video') }}"
-          method="POST"
-          enctype="multipart/form-data">
-
-        <label for="video">Choose a video</label>
-
-        <input
-            type="file"
-            id="video"
-            name="video"
-            accept="video/mp4,video/webm,video/quicktime"
-            required
+        <form
+            action="{{ url_for('upload_video') }}"
+            method="POST"
+            enctype="multipart/form-data"
         >
+            <input
+                type="hidden"
+                name="csrf_token"
+                value="{{ csrf_token() }}"
+            >
 
-        <textarea
-            name="caption"
-            placeholder="Write a caption..."
-            maxlength="300"
-            rows="3"
-        ></textarea>
+            <label for="video">Choose a video</label>
+            <input
+                type="file"
+                id="video"
+                name="video"
+                accept="video/mp4,video/webm,video/quicktime"
+                required
+            >
 
-        <button type="submit">Upload Video</button>
-    </form>
+            <label for="caption">Caption</label>
+            <textarea
+                id="caption"
+                name="caption"
+                maxlength="300"
+                rows="3"
+                placeholder="Write something about your video..."
+            ></textarea>
 
-    <small>Maximum upload size: 50 MB.</small>
-</section>
+            <button type="submit">Upload Short</button>
+        </form>
+    </section>
 
-<main class="video-feed">
+    <h3>Latest Shorts</h3>
 
     {% if videos %}
-
         {% for video in videos %}
-
             <article class="video-card">
 
-                <video controls playsinline preload="metadata">
+                <video
+                    controls
+                    playsinline
+                    preload="metadata"
+                >
                     <source
-                        src="{{ url_for('static', filename='uploads/videos/' ~ video['filename']) }}"
+                        src="{{ url_for(
+                            'shorts_video',
+                            filename=video['filename']
+                        ) }}"
                     >
                     Your browser does not support video playback.
                 </video>
 
                 <div class="video-info">
-                    <h4>@{{ video['username'] }}</h4>
+                    <strong>@{{ video['username'] }}</strong>
 
                     {% if video['caption'] %}
                         <p>{{ video['caption'] }}</p>
@@ -185,19 +224,22 @@
                 </div>
 
             </article>
-
         {% endfor %}
-
     {% else %}
-
         <div class="empty">
-            <h3>No videos yet</h3>
-            <p>Be the first to share a short video!</p>
+            <h3>No Shorts yet</h3>
+            <p>Upload the first video to ChatUp Shorts.</p>
         </div>
-
     {% endif %}
 
 </main>
+
+<nav class="bottom-nav">
+    <a href="{{ url_for('home') }}">Chats</a>
+    <a href="{{ url_for('status') }}">Updates</a>
+    <a href="{{ url_for('calls') }}">Calls</a>
+    <a href="{{ url_for('privacy') }}">Settings</a>
+</nav>
 
 </body>
 </html>
