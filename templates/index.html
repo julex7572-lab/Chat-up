@@ -14,7 +14,7 @@ body {
     font-family: Arial, sans-serif;
     background: #03130b;
     color: white;
-    padding-bottom: 85px;
+    padding-bottom: 115px;
 }
 
 header {
@@ -44,10 +44,15 @@ header {
     gap: 18px;
 }
 
-.top-icons a {
+.top-icons a,
+.top-icons button {
     color: white;
     text-decoration: none;
     font-size: 23px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0;
 }
 
 .search {
@@ -155,7 +160,7 @@ header {
 .new-chat {
     position: fixed;
     right: 20px;
-    bottom: 90px;
+    bottom: 100px;
     width: 58px;
     height: 58px;
     border-radius: 18px;
@@ -170,54 +175,17 @@ header {
     z-index: 15;
 }
 
-.bottom-nav {
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    background: #061b0e;
-    display: flex;
-    justify-content: space-around;
-    padding: 10px 0 max(10px, env(safe-area-inset-bottom));
-    border-top: 1px solid #1b4a2a;
-    z-index: 20;
-}
-
-.bottom-nav a,
-.bottom-nav button {
-    text-decoration: none;
-    color: #9bb6a3;
-    text-align: center;
-    font-size: 11px;
-    background: none;
-    border: none;
-    cursor: pointer;
-    font-family: Arial, sans-serif;
-    min-width: 60px;
-}
-
-.bottom-nav span {
-    display: block;
-    font-size: 22px;
-    margin-bottom: 4px;
-}
-
-.bottom-nav .selected {
-    color: #00e676;
-    font-weight: bold;
-}
-
 .settings-menu {
     display: none;
     position: fixed;
     right: 12px;
-    bottom: 82px;
+    bottom: 100px;
     width: 230px;
     background: #10291a;
     border: 1px solid #267343;
     border-radius: 14px;
     padding: 12px;
-    z-index: 30;
+    z-index: 120;
     box-shadow: 0 8px 25px #0009;
 }
 
@@ -241,9 +209,7 @@ header {
 
 .settings-menu a:hover { background: #1b4028; }
 
-.logout-form {
-    margin: 0;
-}
+.logout-form { margin: 0; }
 
 .logout-form button {
     width: 100%;
@@ -258,9 +224,7 @@ header {
     cursor: pointer;
 }
 
-.logout-form button:hover {
-    background: #1b4028;
-}
+.logout-form button:hover { background: #1b4028; }
 
 .flash {
     background: #14552b;
@@ -287,6 +251,10 @@ header {
 
             {% if logged_in %}
             <a href="{{ url_for('home') }}" aria-label="Messages">✉️</a>
+
+            <button type="button"
+                    id="settingsButton"
+                    aria-label="More settings">⚙️</button>
             {% else %}
             <a href="{{ url_for('login') }}" aria-label="Login">✉️</a>
             {% endif %}
@@ -405,7 +373,11 @@ header {
     <form method="POST"
           action="{{ url_for('logout') }}"
           class="logout-form">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
         <button type="submit">↪ Log out</button>
     </form>
 
@@ -419,31 +391,8 @@ header {
 
 </div>
 
-<nav class="bottom-nav">
-
-    <a class="selected" href="{{ url_for('home') }}">
-        <span>💬</span>
-        Chats
-    </a>
-
-    <a href="{{ url_for('status') if logged_in else url_for('login') }}">
-        <span>⭕</span>
-        Updates
-    </a>
-
-    <a href="{{ url_for('calls') if logged_in else url_for('login') }}">
-        <span>📞</span>
-        Calls
-    </a>
-
-    <button type="button"
-            id="settingsButton"
-            aria-label="Settings">
-        <span>⚙️</span>
-        Settings
-    </button>
-
-</nav>
+<!-- SHARED PREMIUM NAVIGATION -->
+{% include 'bottom_nav.html' %}
 
 <script>
 function filterChats() {
@@ -453,6 +402,7 @@ function filterChats() {
 
     document.querySelectorAll(".chat-item").forEach(function(item) {
         const text = item.innerText.toLowerCase();
+
         item.style.display =
             text.includes(query) ? "flex" : "none";
     });
@@ -466,7 +416,8 @@ const settingsMenu =
 
 if (settingsButton && settingsMenu) {
 
-    settingsButton.addEventListener("click", function() {
+    settingsButton.addEventListener("click", function(event) {
+        event.stopPropagation();
         settingsMenu.classList.toggle("show");
     });
 
