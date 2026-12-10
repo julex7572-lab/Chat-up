@@ -3,3 +3,4 @@ Flask
 Flask-SocketIO
 gunicorn
 simple-websocket
+Flask-WTF
