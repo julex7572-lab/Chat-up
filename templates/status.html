@@ -4,189 +4,386 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ChatUp - Updates</title>
+<title>ChatUp Premium - Updates</title>
 
 <style>
-* { box-sizing: border-box; }
+* {
+    box-sizing: border-box;
+}
+
+:root {
+    --bg: #020b06;
+    --panel: #07170e;
+    --green: #00e676;
+    --green2: #00c853;
+    --muted: #91aa9a;
+}
 
 body {
     margin: 0;
-    background: #03130b;
+    background:
+        radial-gradient(ellipse at top, #07351c 0%, transparent 48%),
+        var(--bg);
     color: white;
     font-family: Arial, sans-serif;
-    padding-bottom: 85px;
+    padding-bottom: 90px;
+    min-height: 100vh;
 }
 
+/* HEADER */
+
 header {
-    padding: 18px 16px;
-    background: #052b15;
+    padding: 20px 17px;
+    background: rgba(3, 20, 10, .94);
+    border-bottom: 1px solid #124b2a;
     position: sticky;
     top: 0;
-    z-index: 5;
-    border-bottom: 1px solid #14552b;
+    z-index: 10;
+    backdrop-filter: blur(15px);
 }
 
 .top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.logo-area {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.logo-icon {
+    color: var(--green);
+    font-size: 28px;
+    text-shadow: 0 0 15px var(--green);
+}
+
+.logo {
+    font-size: 26px;
+    font-weight: bold;
+    color: var(--green);
+    letter-spacing: -.8px;
+    text-shadow: 0 0 15px #00e67666;
+}
+
+.top-icons a {
+    color: white;
+    font-size: 23px;
+    text-decoration: none;
+}
+
+/* PAGE INTRO */
+
+.page-intro {
+    padding: 24px 18px 12px;
+}
+
+.page-intro h2 {
+    margin: 0;
+    font-size: 23px;
+}
+
+.page-intro p {
+    color: var(--muted);
+    font-size: 13px;
+    margin: 7px 0 0;
+}
+
+/* MY STATUS */
+
+.my-status {
+    margin: 15px;
+    padding: 17px 14px;
+    border: 1px solid #087b3b;
+    border-radius: 20px;
+    background:
+        linear-gradient(120deg, #06351b, #07170e 65%);
+    box-shadow:
+        0 0 12px #00e67622,
+        inset 0 0 20px #00e6760c;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    position: relative;
+    overflow: hidden;
+}
+
+.my-status::after {
+    content: "";
+    position: absolute;
+    width: 180px;
+    height: 180px;
+    right: -90px;
+    top: -100px;
+    background: #00e67618;
+    border-radius: 50%;
+    filter: blur(20px);
+    pointer-events: none;
+}
+
+.avatar-wrap {
+    width: 82px;
+    height: 82px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    padding: 4px;
+    background: linear-gradient(140deg, #00ff80, #087c3d, #00e676);
+    box-shadow: 0 0 16px #00e67677;
+    position: relative;
+}
+
+.my-avatar {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: #123c24;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 31px;
+}
+
+.add-plus {
+    position: absolute;
+    right: -4px;
+    bottom: -2px;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 2px solid #03130b;
+    background: var(--green);
+    color: #001b0b;
+    font-size: 23px;
+    font-weight: bold;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.my-status-info {
+    flex: 1;
+    min-width: 0;
+    position: relative;
+    z-index: 1;
+}
+
+.my-status-info h3 {
+    font-size: 17px;
+    margin: 0 0 7px;
+}
+
+.my-status-info p {
+    font-size: 13px;
+    color: #a6c2b0;
+    margin: 0;
+}
+
+.camera-button {
+    width: 45px;
+    height: 45px;
+    border: 1px solid #00e676;
+    border-radius: 50%;
+    color: var(--green);
+    background: #00e67612;
+    font-size: 21px;
+    cursor: pointer;
+    box-shadow: 0 0 12px #00e67644;
+    position: relative;
+    z-index: 1;
+}
+
+/* CREATE STATUS */
+
+.create-box {
+    display: none;
+    margin: 15px;
+    padding: 17px;
+    border: 1px solid #087b3b;
+    border-radius: 17px;
+    background: #071a0e;
+    box-shadow: 0 0 15px #00e67618;
+}
+
+.create-box h3 {
+    color: var(--green);
+    margin: 0 0 14px;
+}
+
+.create-box textarea {
+    width: 100%;
+    min-height: 100px;
+    background: #020e07;
+    color: white;
+    border: 1px solid #24613a;
+    border-radius: 11px;
+    padding: 13px;
+    resize: vertical;
+    font: inherit;
+    outline: none;
+}
+
+.create-box textarea:focus {
+    border-color: var(--green);
+    box-shadow: 0 0 9px #00e67633;
+}
+
+.create-box input[type="file"] {
+    width: 100%;
+    margin: 15px 0;
+    color: #b9cbbf;
+}
+
+.post-button,
+.cancel-button {
+    padding: 12px 18px;
+    border: 0;
+    border-radius: 9px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.post-button {
+    background: var(--green);
+    color: #001b0b;
+}
+
+.cancel-button {
+    background: #263c2e;
+    color: white;
+    margin-left: 6px;
+}
+
+/* RECENT UPDATES */
+
+.section-heading {
+    padding: 23px 18px 12px;
     display: flex;
     justify-content: space-between;
     align-items: center;
 }
 
-.logo {
-    color: #00e676;
-    font-size: 25px;
-    font-weight: bold;
+.section-heading h3 {
+    margin: 0;
+    color: var(--green);
+    font-size: 17px;
 }
 
-.top-icons {
-    display: flex;
-    align-items: center;
-    gap: 18px;
-}
-
-.top-icons a {
-    color: white;
-    text-decoration: none;
-    font-size: 22px;
-}
-
-.section {
-    padding: 18px 16px 8px;
-    color: #00e676;
-    font-size: 14px;
-    font-weight: bold;
+.section-heading span {
+    color: #6c9a7c;
+    font-size: 12px;
 }
 
 .status-list {
+    padding: 0 15px;
     display: flex;
-    gap: 14px;
-    overflow-x: auto;
-    padding: 12px 16px 18px;
+    flex-direction: column;
+    gap: 12px;
 }
 
 .status-card {
-    border: 0;
-    background: transparent;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    text-align: left;
+    padding: 12px;
     color: white;
-    min-width: 85px;
-    max-width: 85px;
-    text-align: center;
+    border: 1px solid #08743a;
+    border-radius: 17px;
+    background: linear-gradient(110deg, #071b10, #06130b);
     cursor: pointer;
-    padding: 0;
+    box-shadow: 0 0 10px #00e6760c;
+    transition: .2s;
+}
+
+.status-card:active {
+    transform: scale(.98);
+    background: #10331d;
 }
 
 .status-avatar {
-    width: 68px;
-    height: 68px;
-    border: 3px solid #00e676;
+    width: 62px;
+    height: 62px;
+    flex-shrink: 0;
     border-radius: 50%;
-    margin: 0 auto 8px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    background: #14552b;
-    font-size: 27px;
-    overflow: hidden;
+    padding: 3px;
+    background: linear-gradient(140deg, #00ff80, #087b3b, #00e676);
+    box-shadow: 0 0 12px #00e67655;
 }
 
 .status-avatar img {
     width: 100%;
     height: 100%;
     object-fit: cover;
+    border-radius: 50%;
+    background: #123c24;
 }
 
-.status-name {
-    display: block;
-    font-size: 12px;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
+.avatar-placeholder {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: #123c24;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 25px;
 }
 
-.add-status {
+.status-details {
+    flex: 1;
+    min-width: 0;
+}
+
+.status-details strong {
     display: block;
-    margin: 12px 16px;
-    padding: 15px;
-    border: 0;
-    border-radius: 12px;
-    background: #00c853;
-    color: #03130b;
     font-size: 15px;
-    font-weight: bold;
-    width: calc(100% - 32px);
-    cursor: pointer;
+    margin-bottom: 6px;
 }
 
-.create-box {
-    display: none;
-    background: #10291a;
-    border: 1px solid #1c5930;
-    margin: 15px;
-    padding: 16px;
-    border-radius: 12px;
+.status-details small {
+    color: #91aa9a;
+    font-size: 12px;
 }
 
-.create-box textarea {
-    width: 100%;
-    min-height: 85px;
-    background: #071b10;
-    color: white;
-    border: 1px solid #267343;
-    border-radius: 8px;
-    padding: 12px;
-    resize: vertical;
-    font: inherit;
-}
-
-.create-box input[type="file"] {
-    width: 100%;
-    margin: 15px 0;
-    color: #ddd;
-}
-
-.post-button {
-    background: #00c853;
-    color: #03130b;
-    border: 0;
-    padding: 12px 20px;
-    border-radius: 8px;
-    font-weight: bold;
-    cursor: pointer;
-}
-
-.cancel-button {
-    background: #344b3c;
-    color: white;
-    border: 0;
-    padding: 12px 20px;
-    border-radius: 8px;
-    margin-left: 6px;
-    cursor: pointer;
+.status-arrow {
+    color: var(--green);
+    font-size: 22px;
+    padding: 0 5px;
 }
 
 .empty {
-    color: #a4b9aa;
-    padding: 20px 16px;
-    font-size: 14px;
+    text-align: center;
+    color: #91aa9a;
+    padding: 30px 15px;
+    border: 1px dashed #24613a;
+    border-radius: 15px;
+    background: #07170e;
+    font-size: 13px;
 }
+
+/* BOTTOM NAVIGATION */
 
 .bottom-nav {
     position: fixed;
     bottom: 0;
     left: 0;
     right: 0;
-    background: #061b0e;
-    border-top: 1px solid #1b4a2a;
+    background: rgba(3, 17, 9, .97);
+    border-top: 1px solid #14552b;
     display: flex;
     justify-content: space-around;
-    padding: 10px 0 max(10px, env(safe-area-inset-bottom));
+    padding: 11px 0 max(10px, env(safe-area-inset-bottom));
     z-index: 20;
+    backdrop-filter: blur(15px);
 }
 
 .bottom-nav a,
 .bottom-nav button {
     text-decoration: none;
-    color: #9bb6a3;
+    color: #91aa9a;
     text-align: center;
     font-size: 11px;
     background: transparent;
@@ -203,9 +400,12 @@ header {
 }
 
 .bottom-nav .selected {
-    color: #00e676;
+    color: var(--green);
     font-weight: bold;
+    text-shadow: 0 0 10px #00e67666;
 }
+
+/* SETTINGS MENU */
 
 .settings-menu {
     display: none;
@@ -213,12 +413,12 @@ header {
     right: 12px;
     bottom: 82px;
     width: 220px;
-    background: #10291a;
-    border: 1px solid #267343;
-    border-radius: 14px;
+    background: #0b2113;
+    border: 1px solid #087b3b;
+    border-radius: 15px;
     padding: 12px;
     z-index: 30;
-    box-shadow: 0 8px 25px #0009;
+    box-shadow: 0 0 20px #000b;
 }
 
 .settings-menu.show {
@@ -226,7 +426,7 @@ header {
 }
 
 .settings-title {
-    color: #00e676;
+    color: var(--green);
     font-weight: bold;
     padding: 8px;
     border-bottom: 1px solid #28563a;
@@ -258,6 +458,8 @@ header {
     color: #ff7777 !important;
 }
 
+/* STATUS VIEWER */
+
 .viewer {
     display: none;
     position: fixed;
@@ -267,7 +469,9 @@ header {
     flex-direction: column;
 }
 
-.viewer.active { display: flex; }
+.viewer.active {
+    display: flex;
+}
 
 .progress-track {
     display: flex;
@@ -286,7 +490,7 @@ header {
 .progress-fill {
     height: 100%;
     width: 0;
-    background: white;
+    background: var(--green);
 }
 
 .viewer-header {
@@ -296,7 +500,9 @@ header {
     padding: 8px 15px 15px;
 }
 
-.viewer-user { flex: 1; }
+.viewer-user {
+    flex: 1;
+}
 
 .viewer-user strong {
     display: block;
@@ -349,17 +555,16 @@ header {
 }
 
 .viewer-controls button {
-    background: #14552b;
+    background: #103c22;
     color: white;
-    border: 0;
+    border: 1px solid #00e676;
     border-radius: 25px;
     padding: 12px 22px;
     cursor: pointer;
 }
 
 @media(max-width: 500px) {
-    .logo { font-size: 23px; }
-    .top-icons { gap: 14px; }
+    .logo { font-size: 24px; }
 }
 </style>
 </head>
@@ -368,22 +573,51 @@ header {
 
 <header>
     <div class="top-row">
-        <div class="logo">ChatUp</div>
+        <div class="logo-area">
+            <span class="logo-icon">◉</span>
+            <div class="logo">ChatUp</div>
+        </div>
 
         <div class="top-icons">
-            <a href="{{ url_for('home') }}"
-               aria-label="Chats">💬</a>
+            <a href="{{ url_for('home') }}" aria-label="Chats">⌕</a>
         </div>
     </div>
 </header>
 
-<div class="section">MY STATUS</div>
+<div class="page-intro">
+    <h2>Updates</h2>
+    <p>Share moments with your friends.</p>
+</div>
 
-<button class="add-status" onclick="toggleCreate()">
-    ＋ Add Status
-</button>
+<!-- MY STATUS -->
+
+<div class="my-status">
+
+    <div class="avatar-wrap">
+        <div class="my-avatar">👤</div>
+        <div class="add-plus">+</div>
+    </div>
+
+    <div class="my-status-info">
+        <h3>My Status</h3>
+        <p>Tap to add a new update</p>
+    </div>
+
+    <button class="camera-button"
+            type="button"
+            onclick="toggleCreate()"
+            aria-label="Add status">
+        📷
+    </button>
+
+</div>
+
+<!-- CREATE STATUS -->
 
 <div class="create-box" id="createBox">
+
+    <h3>Create an Update</h3>
+
     <form method="POST"
           action="{{ url_for('create_status') }}"
           enctype="multipart/form-data">
@@ -409,45 +643,73 @@ header {
                 onclick="toggleCreate()">
             Cancel
         </button>
+
     </form>
 </div>
 
-<div class="section">RECENT UPDATES</div>
+<!-- RECENT UPDATES -->
+
+<div class="section-heading">
+    <h3>Recent Updates</h3>
+    <span>Friends' moments</span>
+</div>
 
 <div class="status-list" id="statusList">
 
 {% if statuses %}
+
     {% for status in statuses %}
+
     <button class="status-card"
             type="button"
             onclick="openStatus({{ loop.index0 }})">
 
         <div class="status-avatar">
+
             {% if status.filename and status.media_type == 'image' %}
+
                 <img src="{{ url_for('status_upload', filename=status.filename) }}"
                      alt="Status">
+
             {% else %}
-                👤
+
+                <div class="avatar-placeholder">👤</div>
+
             {% endif %}
+
         </div>
 
-        <span class="status-name">
-            {{ status.username }}
-        </span>
+        <div class="status-details">
+            <strong>{{ status.username }}</strong>
+            <small>Tap to view update</small>
+        </div>
+
+        <div class="status-arrow">›</div>
+
     </button>
+
     {% endfor %}
+
 {% else %}
+
     <div class="empty">
-        No recent updates yet. Be the first to post!
+        <div style="font-size:35px;margin-bottom:10px;">◉</div>
+        <strong>No recent updates</strong>
+        <p>When your friends share updates, they'll appear here.</p>
     </div>
+
 {% endif %}
 
 </div>
 
+<!-- SETTINGS MENU -->
+
 <div class="settings-menu" id="settingsMenu">
+
     <div class="settings-title">⚙️ Settings</div>
 
     <form method="POST" action="{{ url_for('logout') }}">
+
         <input type="hidden"
                name="csrf_token"
                value="{{ csrf_token() }}">
@@ -455,8 +717,12 @@ header {
         <button type="submit" class="logout-link">
             ↪ Log out
         </button>
+
     </form>
+
 </div>
+
+<!-- BOTTOM NAVIGATION -->
 
 <nav class="bottom-nav">
 
@@ -484,11 +750,14 @@ header {
 
 </nav>
 
+<!-- STATUS VIEWER -->
+
 <div class="viewer" id="viewer">
 
     <div class="progress-track" id="progressTrack"></div>
 
     <div class="viewer-header">
+
         <button class="close-viewer"
                 onclick="closeStatus()"
                 aria-label="Back to Updates">←</button>
@@ -497,6 +766,7 @@ header {
             <strong id="viewerUsername"></strong>
             <small>ChatUp Status</small>
         </div>
+
     </div>
 
     <div class="viewer-content" id="viewerContent"></div>
@@ -505,100 +775,154 @@ header {
         <button onclick="previousStatus()">← Previous</button>
         <button onclick="nextStatus()">Next →</button>
     </div>
+
 </div>
 
 <script>
 const statuses = [
+
     {% for status in statuses %}
+
     {
         username: {{ status.username|tojson }},
         text: {{ (status.text_content or '')|tojson }},
         type: {{ status.media_type|tojson }},
+
         media: {% if status.filename %}
             {{ url_for('status_upload', filename=status.filename)|tojson }}
         {% else %}
             null
         {% endif %}
+
     }{% if not loop.last %},{% endif %}
+
     {% endfor %}
+
 ];
 
 let currentStatus = 0;
 
+/* CREATE STATUS */
+
 function toggleCreate() {
+
     const box = document.getElementById("createBox");
+
     box.style.display =
         box.style.display === "block" ? "none" : "block";
+
 }
 
-const settingsButton = document.getElementById("settingsButton");
-const settingsMenu = document.getElementById("settingsMenu");
+/* SETTINGS */
+
+const settingsButton =
+    document.getElementById("settingsButton");
+
+const settingsMenu =
+    document.getElementById("settingsMenu");
 
 if (settingsButton && settingsMenu) {
+
     settingsButton.addEventListener("click", function() {
+
         settingsMenu.classList.toggle("show");
+
     });
 
     document.addEventListener("click", function(event) {
+
         if (
             !settingsMenu.contains(event.target) &&
             !settingsButton.contains(event.target)
         ) {
+
             settingsMenu.classList.remove("show");
+
         }
+
     });
+
 }
 
+/* STATUS VIEWER */
+
 function openStatus(index) {
+
     if (!statuses.length) return;
+
     currentStatus = index;
-    document.getElementById("viewer").classList.add("active");
+
+    document.getElementById("viewer")
+        .classList.add("active");
+
     showStatus();
+
 }
 
 function showStatus() {
+
     const status = statuses[currentStatus];
+
     if (!status) return;
 
     document.getElementById("viewerUsername").textContent =
         status.username;
 
-    const content = document.getElementById("viewerContent");
+    const content =
+        document.getElementById("viewerContent");
+
     content.innerHTML = "";
 
     if (status.media && status.type === "image") {
+
         const img = document.createElement("img");
+
         img.src = status.media;
         img.alt = "Status";
+
         content.appendChild(img);
 
     } else if (status.media && status.type === "video") {
+
         const video = document.createElement("video");
+
         video.src = status.media;
         video.controls = true;
         video.autoplay = true;
         video.playsInline = true;
+
         content.appendChild(video);
 
     } else {
+
         const text = document.createElement("div");
+
         text.className = "viewer-text";
         text.textContent = status.text || "Status";
+
         content.appendChild(text);
+
     }
 
     updateProgress();
+
 }
 
 function updateProgress() {
-    const track = document.getElementById("progressTrack");
+
+    const track =
+        document.getElementById("progressTrack");
+
     track.innerHTML = "";
 
     statuses.forEach(function(status, index) {
+
         const segment = document.createElement("div");
+
         segment.className = "progress-segment";
 
         const fill = document.createElement("div");
+
         fill.className = "progress-fill";
 
         if (index <= currentStatus) {
@@ -607,36 +931,55 @@ function updateProgress() {
 
         segment.appendChild(fill);
         track.appendChild(segment);
+
     });
+
 }
 
 function nextStatus() {
+
     if (currentStatus < statuses.length - 1) {
+
         currentStatus++;
         showStatus();
+
     } else {
+
         closeStatus();
+
     }
+
 }
 
 function previousStatus() {
+
     if (currentStatus > 0) {
+
         currentStatus--;
         showStatus();
+
     }
+
 }
 
 function closeStatus() {
-    const viewer = document.getElementById("viewer");
+
+    const viewer =
+        document.getElementById("viewer");
+
     viewer.classList.remove("active");
 
-    const video = document.querySelector("#viewerContent video");
+    const video =
+        document.querySelector("#viewerContent video");
 
     if (video) {
+
         video.pause();
         video.removeAttribute("src");
         video.load();
+
     }
+
 }
 </script>
 
