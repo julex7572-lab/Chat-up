@@ -4,99 +4,115 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ChatUp - Choose Contact</title>
+<title>ChatUp - Select Contact</title>
 
 <style>
-* { box-sizing: border-box; }
+*{box-sizing:border-box}
 
-body {
-    margin: 0;
-    background: #0b141a;
-    color: #e9edef;
-    font-family: Arial, sans-serif;
+body{
+    margin:0;
+    background:#03130b;
+    color:white;
+    font-family:Arial,sans-serif;
+    padding-bottom:30px;
 }
 
-header {
-    background: #202c33;
-    padding: 16px;
-    display: flex;
-    align-items: center;
-    gap: 18px;
+header{
+    background:#052b15;
+    padding:17px;
+    display:flex;
+    align-items:center;
+    gap:15px;
 }
 
-header a {
-    color: #25d366;
-    text-decoration: none;
-    font-size: 25px;
+header a{
+    color:#00e676;
+    text-decoration:none;
+    font-size:22px;
 }
 
-header h2 {
-    margin: 0;
-    font-size: 20px;
+header h2{
+    margin:0;
+    font-size:19px;
 }
 
-.container {
-    max-width: 650px;
-    margin: 25px auto;
-    padding: 15px;
+.container{
+    max-width:600px;
+    margin:auto;
+    padding:16px;
 }
 
-.description {
-    color: #aebac1;
-    line-height: 1.5;
+.info{
+    background:#092719;
+    border:1px solid #174b30;
+    padding:14px;
+    border-radius:12px;
+    color:#b7d3c1;
+    font-size:14px;
+    margin-bottom:18px;
 }
 
-.friend {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    background: #202c33;
-    padding: 16px;
-    border-radius: 10px;
-    margin-top: 12px;
+.contact{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    background:#092719;
+    border:1px solid #174b30;
+    padding:13px;
+    border-radius:12px;
+    margin-bottom:10px;
 }
 
-.username {
-    font-weight: bold;
-    overflow-wrap: anywhere;
+.avatar{
+    width:45px;
+    height:45px;
+    background:#145c35;
+    color:#00e676;
+    border-radius:50%;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    font-weight:bold;
+    flex-shrink:0;
 }
 
-.uid {
-    color: #8696a0;
-    font-size: 12px;
-    margin-top: 6px;
+.details{
+    flex:1;
+    min-width:0;
 }
 
-.open-chat {
-    background: #25d366;
-    color: #062b18;
-    padding: 11px 15px;
-    border-radius: 8px;
-    text-decoration: none;
-    font-weight: bold;
-    white-space: nowrap;
+.details strong{
+    display:block;
+    overflow-wrap:anywhere;
 }
 
-.empty {
-    background: #202c33;
-    padding: 22px;
-    border-radius: 10px;
-    text-align: center;
-    color: #aebac1;
-    margin-top: 20px;
+.details small{
+    color:#a8c5b3;
+    display:block;
+    margin-top:5px;
 }
 
-@media(max-width: 420px) {
-    .friend {
-        align-items: flex-start;
-        flex-direction: column;
-    }
+.open-chat{
+    background:#00e676;
+    color:#03130b;
+    padding:10px 13px;
+    border-radius:8px;
+    text-decoration:none;
+    font-size:12px;
+    font-weight:bold;
+    white-space:nowrap;
+}
 
-    .open-chat {
-        width: 100%;
-        text-align: center;
-    }
+.empty{
+    text-align:center;
+    background:#092719;
+    padding:35px 15px;
+    border-radius:12px;
+    color:#a8c5b3;
+}
+
+@media(max-width:380px){
+    .open-chat{padding:9px;font-size:11px}
 }
 </style>
 </head>
@@ -104,53 +120,52 @@ header h2 {
 <body>
 
 <header>
-    <a href="{{ url_for('calls') }}">←</a>
-    <h2>
-        {% if call_type == 'video' %}
-            Choose video call contact
-        {% else %}
-            Choose voice call contact
-        {% endif %}
-    </h2>
+    <a href="{{ url_for('calls') }}">‹</a>
+    <h2>Select a Contact</h2>
 </header>
 
-<div class="container">
+<main class="container">
 
-    <p class="description">
-        Choose a friend to open your chat. You can start your
-        {% if call_type == 'video' %}video{% else %}voice{% endif %}
-        call from the chat screen.
-    </p>
+    <div class="info">
+        Choose a friend to open their chat. Start your voice or video call using the call buttons inside the conversation.
+    </div>
 
     {% if friends %}
         {% for friend in friends %}
-            <div class="friend">
-                <div>
-                    <div class="username">{{ friend['username'] }}</div>
-                    <div class="uid">
-                        ChatUp UID: {{ friend['uid'] or 'Not available' }}
-                    </div>
+            <div class="contact">
+
+                <div class="avatar">
+                    {{ (friend['username'] or '?')[:1]|upper }}
                 </div>
 
-                <a class="open-chat"
-                   href="{{ url_for('chat', **{'with': friend['username']}) }}">
-                    Open chat
+                <div class="details">
+                    <strong>{{ friend['username'] }}</strong>
+                    <small>ChatUp ID: {{ friend['uid'] }}</small>
+                </div>
+
+                <a
+                    class="open-chat"
+                    href="{{ url_for('chat', user_id=friend['id']) }}"
+                >
+                    Open Chat
                 </a>
+
             </div>
         {% endfor %}
     {% else %}
         <div class="empty">
-            You haven't added any friends yet.
-            <br><br>
-            Add friends before making calls.
-            <br><br>
-            <a class="open-chat" href="{{ url_for('add_friends') }}">
-                Add friends
+            <h3>No friends available</h3>
+            <p>Add friends before starting a call.</p>
+            <a
+                class="open-chat"
+                href="{{ url_for('add_friends') }}"
+            >
+                Add Friends
             </a>
         </div>
     {% endif %}
 
-</div>
+</main>
 
 </body>
 </html>
