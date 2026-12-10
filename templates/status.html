@@ -249,15 +249,24 @@ header {
     margin-bottom: 8px;
 }
 
-.settings-menu a {
-    display: block;
-    color: white;
-    text-decoration: none;
-    padding: 12px 8px;
-    border-radius: 8px;
+.settings-menu form {
+    margin: 0;
 }
 
-.settings-menu a:hover {
+.settings-menu button {
+    display: block;
+    width: 100%;
+    text-align: left;
+    color: white;
+    background: transparent;
+    border: 0;
+    padding: 12px 8px;
+    border-radius: 8px;
+    font: inherit;
+    cursor: pointer;
+}
+
+.settings-menu button:hover {
     background: #1b4028;
 }
 
@@ -404,6 +413,10 @@ header {
           action="{{ url_for('create_status') }}"
           enctype="multipart/form-data">
 
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
         <textarea name="text_content"
                   maxlength="700"
                   placeholder="What's on your mind?"></textarea>
@@ -466,9 +479,15 @@ header {
 <div class="settings-menu" id="settingsMenu">
     <div class="settings-title">⚙️ Settings</div>
 
-    <a href="{{ url_for('logout') }}" class="logout-link">
-        ↪ Log out
-    </a>
+    <form method="POST" action="{{ url_for('logout') }}">
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <button type="submit" class="logout-link">
+            ↪ Log out
+        </button>
+    </form>
 </div>
 
 <!-- BOTTOM NAVIGATION -->
