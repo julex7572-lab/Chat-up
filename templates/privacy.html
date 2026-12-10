@@ -4,99 +4,217 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ChatUp - Privacy Settings</title>
+<title>ChatUp - Settings</title>
 
 <style>
 *{box-sizing:border-box}
 
+:root{
+    --bg:#03130b;
+    --panel:#092719;
+    --panel2:#061b10;
+    --green:#00e676;
+    --muted:#a8c5b3;
+    --border:#174b30;
+}
+
 body{
     margin:0;
-    background:#03130b;
+    padding-bottom:115px;
+    background:var(--bg);
     color:white;
     font-family:Arial,sans-serif;
 }
 
 header{
-    background:#052b15;
-    padding:17px;
-    display:flex;
-    align-items:center;
-    gap:15px;
+    position:sticky;
+    top:0;
+    z-index:10;
+    padding:19px 17px;
+    background:linear-gradient(135deg,#052b15,#03130b);
+    border-bottom:1px solid var(--border);
 }
 
-header a{
-    color:#00e676;
-    text-decoration:none;
-    font-size:22px;
+header h2{
+    margin:0;
+    color:var(--green);
+    font-size:21px;
 }
 
-header h2{margin:0;font-size:19px}
+header p{
+    margin:6px 0 0;
+    color:var(--muted);
+    font-size:13px;
+}
 
 .container{
-    max-width:600px;
+    max-width:650px;
     margin:auto;
     padding:16px;
 }
 
-.flash{
-    background:#173d27;
-    border:1px solid #286b43;
-    padding:12px;
-    border-radius:9px;
-    margin-bottom:15px;
+.section-title{
+    color:var(--green);
+    font-size:12px;
+    letter-spacing:1.5px;
+    margin:24px 5px 11px;
 }
 
-.section{
-    background:#092719;
-    border:1px solid #174b30;
-    border-radius:13px;
+.profile-card{
+    display:flex;
+    align-items:center;
+    gap:14px;
+    padding:19px;
+    border:1px solid #17633b;
+    border-radius:18px;
+    background:
+        radial-gradient(circle at top right,#00e67622,transparent 55%),
+        linear-gradient(135deg,#0b3820,#061b10);
+    margin-bottom:22px;
+}
+
+.profile-icon{
+    width:58px;
+    height:58px;
+    border-radius:50%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    flex-shrink:0;
+    background:#145c35;
+    color:var(--green);
+    font-size:27px;
+}
+
+.profile-info{
+    flex:1;
+    min-width:0;
+}
+
+.profile-info strong{
+    display:block;
+    font-size:16px;
+}
+
+.profile-info small{
+    display:block;
+    color:var(--muted);
+    margin-top:6px;
+    line-height:1.4;
+}
+
+.settings-card{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:15px;
+    overflow:hidden;
+    margin-bottom:14px;
+}
+
+.setting-row{
+    display:flex;
+    align-items:center;
+    gap:13px;
     padding:16px;
-    margin-bottom:15px;
+    border-bottom:1px solid #174b304f;
 }
 
-.section h3{
-    color:#00e676;
-    margin-top:0;
+.setting-row:last-child{
+    border-bottom:0;
 }
 
-.section p{
-    color:#b7d3c1;
+.setting-icon{
+    width:42px;
+    height:42px;
+    border-radius:12px;
+    background:#0d3a22;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:20px;
+    flex-shrink:0;
+}
+
+.setting-info{
+    flex:1;
+    min-width:0;
+}
+
+.setting-info strong{
+    display:block;
     font-size:14px;
+}
+
+.setting-info small{
+    display:block;
+    color:var(--muted);
+    font-size:12px;
+    line-height:1.5;
+    margin-top:5px;
+}
+
+.arrow{
+    color:#80a991;
+    font-size:21px;
+}
+
+.privacy-form{
+    padding:16px;
+}
+
+.privacy-form label{
+    font-size:14px;
+    font-weight:bold;
     line-height:1.5;
 }
 
-.setting{
+.privacy-form input[type=checkbox]{
+    width:23px;
+    height:23px;
+    accent-color:var(--green);
+}
+
+.toggle-row{
     display:flex;
     align-items:center;
     justify-content:space-between;
     gap:15px;
 }
 
-.setting label{
-    font-weight:bold;
-}
-
-.setting input{
-    width:22px;
-    height:22px;
-    accent-color:#00e676;
+.description{
+    color:var(--muted);
+    font-size:13px;
+    line-height:1.6;
+    margin:10px 0 0;
 }
 
 button{
     width:100%;
-    background:#00e676;
+    margin-top:17px;
+    padding:14px;
+    background:linear-gradient(135deg,#00e676,#00c853);
     color:#03130b;
     border:0;
-    border-radius:9px;
-    padding:14px;
+    border-radius:11px;
     font-weight:bold;
+    font-size:14px;
     cursor:pointer;
 }
 
-.note{
+.flash{
+    background:#173d27;
+    border:1px solid #286b43;
+    padding:12px;
+    border-radius:10px;
+    margin-bottom:15px;
+    font-size:14px;
+}
+
+.footer-note{
+    color:#718e7c;
+    text-align:center;
     font-size:12px;
-    color:#91ae9c;
-    margin-top:10px;
+    margin:25px 0 10px;
 }
 </style>
 </head>
@@ -104,8 +222,8 @@ button{
 <body>
 
 <header>
-    <a href="{{ url_for('home') }}">‹</a>
-    <h2>Privacy Settings</h2>
+    <h2>Settings</h2>
+    <p>Manage your ChatUp account and preferences</p>
 </header>
 
 <main class="container">
@@ -116,18 +234,56 @@ button{
         {% endfor %}
     {% endwith %}
 
-    <form method="POST" action="{{ url_for('privacy') }}">
+    <h3 class="section-title">YOUR ACCOUNT</h3>
 
-        <input
-            type="hidden"
-            name="csrf_token"
-            value="{{ csrf_token() }}"
-        >
+    <div class="profile-card">
+        <div class="profile-icon">●</div>
+        <div class="profile-info">
+            <strong>My ChatUp Account</strong>
+            <small>Manage your profile and personal information.</small>
+        </div>
+        <span class="arrow">›</span>
+    </div>
 
-        <section class="section">
-            <h3>Phone Number Discovery</h3>
+    <h3 class="section-title">ACCOUNT SETTINGS</h3>
 
-            <div class="setting">
+    <div class="settings-card">
+
+        <div class="setting-row">
+            <div class="setting-icon">👤</div>
+            <div class="setting-info">
+                <strong>Profile</strong>
+                <small>Profile picture, display name, username and bio.</small>
+            </div>
+            <span class="arrow">›</span>
+        </div>
+
+        <div class="setting-row">
+            <div class="setting-icon">🔐</div>
+            <div class="setting-info">
+                <strong>Account</strong>
+                <small>Account information and login details.</small>
+            </div>
+            <span class="arrow">›</span>
+        </div>
+
+    </div>
+
+    <h3 class="section-title">PRIVACY</h3>
+
+    <div class="settings-card privacy-form">
+
+        <h3 style="color:#00e676;margin-top:0">Phone Number Discovery</h3>
+
+        <form method="POST" action="{{ url_for('privacy') }}">
+
+            <input
+                type="hidden"
+                name="csrf_token"
+                value="{{ csrf_token() }}"
+            >
+
+            <div class="toggle-row">
                 <label for="phone_search_enabled">
                     Allow people to find me using my phone number
                 </label>
@@ -141,37 +297,61 @@ button{
                 >
             </div>
 
-            <p>
-                When enabled, someone who searches your phone number may find your
-                account. Your phone number is not displayed in search results.
+            <p class="description">
+                When enabled, someone who searches your phone number may find
+                your account. Your phone number is not displayed in search results.
             </p>
-        </section>
 
-        <section class="section">
-            <h3>Private Conversations</h3>
-            <p>
-                ChatUp conversations and calls are restricted to accepted friends.
-                Blocking someone prevents them from communicating with you.
-            </p>
-        </section>
+            <button type="submit">Save Privacy Settings</button>
 
-        <section class="section">
-            <h3>Your Account</h3>
-            <p>
-                Only share your ChatUp ID with people you want to connect with.
-                Keep your login details private.
-            </p>
-        </section>
+        </form>
+    </div>
 
-        <button type="submit">Save Privacy Settings</button>
+    <div class="settings-card">
 
-        <p class="note">
-            Your changes will take effect after saving.
-        </p>
+        <div class="setting-row">
+            <div class="setting-icon">💬</div>
+            <div class="setting-info">
+                <strong>Chats</strong>
+                <small>Message and conversation preferences.</small>
+            </div>
+            <span class="arrow">›</span>
+        </div>
 
-    </form>
+        <div class="setting-row">
+            <div class="setting-icon">🔔</div>
+            <div class="setting-info">
+                <strong>Notifications</strong>
+                <small>Message and call notification preferences.</small>
+            </div>
+            <span class="arrow">›</span>
+        </div>
+
+        <div class="setting-row">
+            <div class="setting-icon">🛡️</div>
+            <div class="setting-info">
+                <strong>Security</strong>
+                <small>Password and account protection.</small>
+            </div>
+            <span class="arrow">›</span>
+        </div>
+
+        <div class="setting-row">
+            <div class="setting-icon">❓</div>
+            <div class="setting-info">
+                <strong>Help & About</strong>
+                <small>ChatUp support and application information.</small>
+            </div>
+            <span class="arrow">›</span>
+        </div>
+
+    </div>
+
+    <p class="footer-note">ChatUp Settings</p>
 
 </main>
+
+{% include 'bottom_nav.html' %}
 
 </body>
 </html>
