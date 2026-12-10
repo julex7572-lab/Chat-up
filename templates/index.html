@@ -253,6 +253,27 @@ header {
 
 .logout-link { color: #ff7777 !important; }
 
+.logout-form {
+    margin: 0;
+}
+
+.logout-form button {
+    width: 100%;
+    display: block;
+    text-align: left;
+    color: #ff7777;
+    background: none;
+    border: none;
+    padding: 12px 8px;
+    border-radius: 8px;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+.logout-form button:hover {
+    background: #1b4028;
+}
+
 .flash {
     background: #14552b;
     padding: 12px;
@@ -271,11 +292,9 @@ header {
 
 <header>
     <div class="top-row">
-
         <div class="logo">ChatUp</div>
 
         <div class="top-icons">
-
             <a href="#search" aria-label="Search">🔍</a>
 
             {% if logged_in %}
@@ -290,7 +309,6 @@ header {
                 <span>▶️</span>
                 Videos
             </a>
-
         </div>
     </div>
 </header>
@@ -364,7 +382,6 @@ header {
     <div class="empty">
         <strong>Welcome to ChatUp! 💚</strong>
         Chat, connect and have fun.
-
         <br><br>
 
         <a class="primary-button" href="{{ url_for('signup') }}">
@@ -380,15 +397,11 @@ header {
 
 </div>
 
-<!-- ADD FRIENDS BUTTON -->
-
 {% if logged_in %}
 <a class="new-chat"
    href="{{ url_for('add_friends') }}"
    aria-label="Add friends">＋</a>
 {% endif %}
-
-<!-- SETTINGS MENU -->
 
 <div class="settings-menu" id="settingsMenu">
 
@@ -408,9 +421,12 @@ header {
         ➕ Add Friends
     </a>
 
-    <a href="{{ url_for('logout') }}" class="logout-link">
-        ↪ Log out
-    </a>
+    <form method="POST"
+          action="{{ url_for('logout') }}"
+          class="logout-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit">↪ Log out</button>
+    </form>
 
     {% else %}
 
@@ -421,8 +437,6 @@ header {
     {% endif %}
 
 </div>
-
-<!-- BOTTOM NAVIGATION -->
 
 <nav class="bottom-nav">
 
