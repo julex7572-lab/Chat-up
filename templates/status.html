@@ -50,18 +50,6 @@ header {
     font-size: 22px;
 }
 
-.videos-link {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    font-size: 11px !important;
-    gap: 3px;
-}
-
-.videos-link span {
-    font-size: 23px;
-}
-
 .section {
     padding: 18px 16px 8px;
     color: #00e676;
@@ -182,8 +170,6 @@ header {
     font-size: 14px;
 }
 
-/* BOTTOM NAVIGATION */
-
 .bottom-nav {
     position: fixed;
     bottom: 0;
@@ -220,8 +206,6 @@ header {
     color: #00e676;
     font-weight: bold;
 }
-
-/* SETTINGS MENU */
 
 .settings-menu {
     display: none;
@@ -273,8 +257,6 @@ header {
 .logout-link {
     color: #ff7777 !important;
 }
-
-/* STATUS VIEWER */
 
 .viewer {
     display: none;
@@ -391,13 +373,6 @@ header {
         <div class="top-icons">
             <a href="{{ url_for('home') }}"
                aria-label="Chats">💬</a>
-
-            <a class="videos-link"
-               href="{{ url_for('shorts') }}"
-               aria-label="Videos">
-                <span>▶️</span>
-                Videos
-            </a>
         </div>
     </div>
 </header>
@@ -442,9 +417,7 @@ header {
 <div class="status-list" id="statusList">
 
 {% if statuses %}
-
     {% for status in statuses %}
-
     <button class="status-card"
             type="button"
             onclick="openStatus({{ loop.index0 }})">
@@ -461,17 +434,12 @@ header {
         <span class="status-name">
             {{ status.username }}
         </span>
-
     </button>
-
     {% endfor %}
-
 {% else %}
-
     <div class="empty">
         No recent updates yet. Be the first to post!
     </div>
-
 {% endif %}
 
 </div>
@@ -489,8 +457,6 @@ header {
         </button>
     </form>
 </div>
-
-<!-- BOTTOM NAVIGATION -->
 
 <nav class="bottom-nav">
 
@@ -518,14 +484,11 @@ header {
 
 </nav>
 
-<!-- STATUS VIEWER -->
-
 <div class="viewer" id="viewer">
 
     <div class="progress-track" id="progressTrack"></div>
 
     <div class="viewer-header">
-
         <button class="close-viewer"
                 onclick="closeStatus()"
                 aria-label="Back to Updates">←</button>
@@ -534,7 +497,6 @@ header {
             <strong id="viewerUsername"></strong>
             <small>ChatUp Status</small>
         </div>
-
     </div>
 
     <div class="viewer-content" id="viewerContent"></div>
@@ -543,7 +505,6 @@ header {
         <button onclick="previousStatus()">← Previous</button>
         <button onclick="nextStatus()">Next →</button>
     </div>
-
 </div>
 
 <script>
@@ -566,52 +527,37 @@ let currentStatus = 0;
 
 function toggleCreate() {
     const box = document.getElementById("createBox");
-
     box.style.display =
         box.style.display === "block" ? "none" : "block";
 }
 
-/* SETTINGS */
-
-const settingsButton =
-    document.getElementById("settingsButton");
-
-const settingsMenu =
-    document.getElementById("settingsMenu");
+const settingsButton = document.getElementById("settingsButton");
+const settingsMenu = document.getElementById("settingsMenu");
 
 if (settingsButton && settingsMenu) {
-
     settingsButton.addEventListener("click", function() {
         settingsMenu.classList.toggle("show");
     });
 
     document.addEventListener("click", function(event) {
-
         if (
             !settingsMenu.contains(event.target) &&
             !settingsButton.contains(event.target)
         ) {
             settingsMenu.classList.remove("show");
         }
-
     });
 }
 
-/* STATUS VIEWER */
-
 function openStatus(index) {
     if (!statuses.length) return;
-
     currentStatus = index;
-
     document.getElementById("viewer").classList.add("active");
-
     showStatus();
 }
 
 function showStatus() {
     const status = statuses[currentStatus];
-
     if (!status) return;
 
     document.getElementById("viewerUsername").textContent =
@@ -621,14 +567,12 @@ function showStatus() {
     content.innerHTML = "";
 
     if (status.media && status.type === "image") {
-
         const img = document.createElement("img");
         img.src = status.media;
         img.alt = "Status";
         content.appendChild(img);
 
     } else if (status.media && status.type === "video") {
-
         const video = document.createElement("video");
         video.src = status.media;
         video.controls = true;
@@ -637,12 +581,10 @@ function showStatus() {
         content.appendChild(video);
 
     } else {
-
         const text = document.createElement("div");
         text.className = "viewer-text";
         text.textContent = status.text || "Status";
         content.appendChild(text);
-
     }
 
     updateProgress();
@@ -653,7 +595,6 @@ function updateProgress() {
     track.innerHTML = "";
 
     statuses.forEach(function(status, index) {
-
         const segment = document.createElement("div");
         segment.className = "progress-segment";
 
@@ -666,7 +607,6 @@ function updateProgress() {
 
         segment.appendChild(fill);
         track.appendChild(segment);
-
     });
 }
 
@@ -687,7 +627,6 @@ function previousStatus() {
 }
 
 function closeStatus() {
-
     const viewer = document.getElementById("viewer");
     viewer.classList.remove("active");
 
