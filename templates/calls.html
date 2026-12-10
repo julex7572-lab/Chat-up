@@ -7,146 +7,130 @@
 <title>ChatUp - Calls</title>
 
 <style>
-*{box-sizing:border-box}
+* { box-sizing: border-box; }
 
-body{
-    margin:0;
-    background:#03130b;
-    color:white;
-    font-family:Arial,sans-serif;
-    padding-bottom:85px;
+body {
+    margin: 0;
+    background: #03130b;
+    color: white;
+    font-family: Arial, sans-serif;
+    padding-bottom: 115px;
 }
 
-header{
-    background:#052b15;
-    padding:18px;
-    position:sticky;
-    top:0;
-    z-index:5;
+header {
+    background: #052b15;
+    padding: 18px;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    border-bottom: 1px solid #174b30;
 }
 
-header h2{
-    margin:0;
-    color:#00e676;
+header h2 {
+    margin: 0;
+    color: #00e676;
 }
 
-.container{
-    max-width:650px;
-    margin:auto;
-    padding:16px;
+.container {
+    max-width: 650px;
+    margin: auto;
+    padding: 16px;
 }
 
-.section-title{
-    color:#a8c5b3;
-    font-size:14px;
-    margin:25px 0 12px;
+.section-title {
+    color: #a8c5b3;
+    font-size: 14px;
+    margin: 25px 0 12px;
 }
 
-.action-row{
-    display:flex;
-    gap:12px;
+.action-row {
+    display: flex;
+    gap: 12px;
 }
 
-.action{
-    flex:1;
-    background:#092719;
-    border:1px solid #174b30;
-    padding:18px 10px;
-    border-radius:13px;
-    text-align:center;
-    color:white;
-    text-decoration:none;
+.action {
+    flex: 1;
+    background: #092719;
+    border: 1px solid #174b30;
+    padding: 18px 10px;
+    border-radius: 13px;
+    text-align: center;
+    color: white;
+    text-decoration: none;
+    transition: .2s ease;
 }
 
-.action .symbol{
-    display:block;
-    font-size:27px;
-    margin-bottom:8px;
+.action:active {
+    transform: scale(.97);
 }
 
-.action strong{color:#00e676}
-
-.call-item{
-    display:flex;
-    align-items:center;
-    gap:12px;
-    background:#092719;
-    border:1px solid #174b30;
-    padding:13px;
-    border-radius:12px;
-    margin-bottom:10px;
+.action .symbol {
+    display: block;
+    font-size: 27px;
+    margin-bottom: 8px;
 }
 
-.avatar{
-    width:44px;
-    height:44px;
-    border-radius:50%;
-    background:#145c35;
-    display:flex;
-    justify-content:center;
-    align-items:center;
-    font-weight:bold;
-    color:#00e676;
-    flex-shrink:0;
+.action strong {
+    color: #00e676;
 }
 
-.call-details{
-    flex:1;
-    min-width:0;
+.call-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: #092719;
+    border: 1px solid #174b30;
+    padding: 13px;
+    border-radius: 12px;
+    margin-bottom: 10px;
 }
 
-.call-details strong{
-    display:block;
-    overflow-wrap:anywhere;
+.avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: #145c35;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-weight: bold;
+    color: #00e676;
+    flex-shrink: 0;
 }
 
-.call-details small{
-    color:#a8c5b3;
-    display:block;
-    margin-top:5px;
+.call-details {
+    flex: 1;
+    min-width: 0;
 }
 
-.call-status{
-    font-size:12px;
-    color:#00e676;
-    margin-top:4px;
+.call-details strong {
+    display: block;
+    overflow-wrap: anywhere;
 }
 
-.call-type{
-    color:#a8c5b3;
-    font-size:18px;
+.call-details small {
+    color: #a8c5b3;
+    display: block;
+    margin-top: 5px;
 }
 
-.empty{
-    text-align:center;
-    color:#a8c5b3;
-    padding:35px 10px;
-    background:#092719;
-    border-radius:12px;
+.call-status {
+    font-size: 12px;
+    color: #00e676;
+    margin-top: 4px;
 }
 
-.bottom-nav{
-    position:fixed;
-    bottom:0;
-    left:0;
-    width:100%;
-    background:#052b15;
-    display:flex;
-    justify-content:space-around;
-    padding:13px 5px;
-    border-top:1px solid #174b30;
-    z-index:10;
+.call-type {
+    color: #a8c5b3;
+    font-size: 18px;
 }
 
-.bottom-nav a{
-    color:#c8d8ce;
-    text-decoration:none;
-    font-size:12px;
-}
-
-.bottom-nav a.active{
-    color:#00e676;
-    font-weight:bold;
+.empty {
+    text-align: center;
+    color: #a8c5b3;
+    padding: 35px 10px;
+    background: #092719;
+    border-radius: 12px;
 }
 </style>
 </head>
@@ -162,21 +146,31 @@ header h2{
     <h3 class="section-title">START A CALL</h3>
 
     <div class="action-row">
-        <a class="action" href="{{ url_for('call_select', call_type='voice') }}">
+
+        <a class="action"
+           href="{{ url_for('call_select', call_type='voice') }}">
+
             <span class="symbol">☎</span>
             <strong>Voice Call</strong>
+
         </a>
 
-        <a class="action" href="{{ url_for('call_select', call_type='video') }}">
+        <a class="action"
+           href="{{ url_for('call_select', call_type='video') }}">
+
             <span class="symbol">▣</span>
             <strong>Video Call</strong>
+
         </a>
+
     </div>
 
     <h3 class="section-title">RECENT CALLS</h3>
 
     {% if calls %}
+
         {% for call in calls %}
+
             <div class="call-item">
 
                 <div class="avatar">
@@ -184,6 +178,7 @@ header h2{
                 </div>
 
                 <div class="call-details">
+
                     <strong>{{ call['username'] }}</strong>
 
                     <small>
@@ -194,39 +189,43 @@ header h2{
                         {% else %}
                             Call
                         {% endif %}
+
                         · {{ call['created_at'] }}
                     </small>
 
                     <div class="call-status">
                         {{ call['status']|capitalize }}
                     </div>
+
                 </div>
 
                 <div class="call-type">
+
                     {% if call['call_type'] == 'video' %}
                         ▣
                     {% else %}
                         ☎
                     {% endif %}
+
                 </div>
 
             </div>
+
         {% endfor %}
+
     {% else %}
+
         <div class="empty">
             <h3>No calls yet</h3>
             <p>Your recent calls will appear here.</p>
         </div>
+
     {% endif %}
 
 </main>
 
-<nav class="bottom-nav">
-    <a href="{{ url_for('home') }}">Chats</a>
-    <a href="{{ url_for('status') }}">Updates</a>
-    <a href="{{ url_for('calls') }}" class="active">Calls</a>
-    <a href="{{ url_for('privacy') }}">Settings</a>
-</nav>
+<!-- SHARED PREMIUM NAVIGATION -->
+{% include 'bottom_nav.html' %}
 
 </body>
 </html>
