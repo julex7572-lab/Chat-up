@@ -50,16 +50,6 @@ header {
     font-size: 23px;
 }
 
-.videos-link {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    font-size: 11px !important;
-    gap: 3px;
-}
-
-.videos-link span { font-size: 23px; }
-
 .search {
     margin: 16px;
     background: #10291a;
@@ -251,8 +241,6 @@ header {
 
 .settings-menu a:hover { background: #1b4028; }
 
-.logout-link { color: #ff7777 !important; }
-
 .logout-form {
     margin: 0;
 }
@@ -302,13 +290,6 @@ header {
             {% else %}
             <a href="{{ url_for('login') }}" aria-label="Login">✉️</a>
             {% endif %}
-
-            <a class="videos-link"
-               href="{{ url_for('shorts') if logged_in else url_for('login') }}"
-               aria-label="Videos">
-                <span>▶️</span>
-                Videos
-            </a>
         </div>
     </div>
 </header>
