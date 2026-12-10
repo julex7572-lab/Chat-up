@@ -34,7 +34,13 @@ header{
 }
 .logo{font-size:21px;font-weight:bold;color:#e9edef}
 .logo span{color:#00a884}
-header a{color:#aebac1;text-decoration:none;font-size:13px}
+header button{
+    color:#aebac1;
+    background:transparent;
+    border:0;
+    font-size:13px;
+    cursor:pointer;
+}
 .container{max-width:1250px;margin:auto}
 .layout{
     display:flex;
@@ -400,7 +406,10 @@ body.wallpaper-default .messages{
 
 <header>
     <div class="logo">💬 Chat<span>Up</span></div>
-    <a href="{{ url_for('logout') }}">Log out</a>
+    <form action="{{ url_for('logout') }}" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit">Log out</button>
+    </form>
 </header>
 
 <div class="container">
@@ -688,6 +697,21 @@ body.wallpaper-default .messages{
         </div>
     </div>
 </div>
+
+<!-- Add CSRF token to every POST form on this page -->
+<script>
+const chatUpCsrfToken = {{ csrf_token()|tojson }};
+
+document.querySelectorAll('form[method="POST"]').forEach(function(form) {
+    if (!form.querySelector('input[name="csrf_token"]')) {
+        const token = document.createElement('input');
+        token.type = 'hidden';
+        token.name = 'csrf_token';
+        token.value = chatUpCsrfToken;
+        form.appendChild(token);
+    }
+});
+</script>
 
 <script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
 
