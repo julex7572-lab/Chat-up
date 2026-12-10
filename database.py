@@ -51,6 +51,28 @@ def create_tables():
         "INTEGER NOT NULL DEFAULT 1"
     )
 
+    # PROFILE FIELDS
+    add_column_if_missing(
+        cursor,
+        "users",
+        "display_name",
+        "TEXT NOT NULL DEFAULT ''"
+    )
+
+    add_column_if_missing(
+        cursor,
+        "users",
+        "bio",
+        "TEXT NOT NULL DEFAULT ''"
+    )
+
+    add_column_if_missing(
+        cursor,
+        "users",
+        "profile_picture",
+        "TEXT"
+    )
+
     # GIVE EXISTING ACCOUNTS UNIQUE CHATUP IDS
     existing_users = cursor.execute("""
         SELECT id
@@ -75,6 +97,13 @@ def create_tables():
             WHERE id = ?
         """, (uid, user["id"]))
 
+    # FILL DISPLAY NAMES FOR EXISTING ACCOUNTS
+    cursor.execute("""
+        UPDATE users
+        SET display_name = username
+        WHERE display_name IS NULL OR display_name = ''
+    """)
+
     cursor.execute("""
         CREATE UNIQUE INDEX IF NOT EXISTS
         idx_users_uid
@@ -91,6 +120,18 @@ def create_tables():
             SET uid = (
                 'CU' || upper(hex(randomblob(6)))
             )
+            WHERE id = NEW.id;
+        END;
+    """)
+
+    # AUTOMATIC DISPLAY NAME FOR NEW ACCOUNTS
+    cursor.execute("""
+        CREATE TRIGGER IF NOT EXISTS assign_display_name
+        AFTER INSERT ON users
+        WHEN NEW.display_name IS NULL OR NEW.display_name = ''
+        BEGIN
+            UPDATE users
+            SET display_name = NEW.username
             WHERE id = NEW.id;
         END;
     """)
