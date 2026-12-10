@@ -1,0 +1,142 @@
+
+<style>
+.chatup-bottom-nav {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    height: 76px;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    overflow: hidden;
+    border: 1px solid rgba(0, 230, 118, .35);
+    border-radius: 28px;
+    background:
+        radial-gradient(ellipse at 50% 120%, #00e67624, transparent 60%),
+        linear-gradient(135deg, #061b10, #03130b 65%, #06351b);
+    box-shadow:
+        0 -5px 25px rgba(0, 230, 118, .07),
+        0 8px 25px #0008;
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+}
+
+.chatup-bottom-nav::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -32px;
+    height: 55px;
+    border-radius: 50%;
+    border-top: 1px solid #00e67655;
+    background: linear-gradient(
+        180deg,
+        #00e67612,
+        transparent
+    );
+    pointer-events: none;
+}
+
+.chatup-bottom-nav a {
+    position: relative;
+    z-index: 1;
+    flex: 1;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 5px;
+    text-decoration: none;
+    color: #a3b7aa;
+    font-family: Arial, sans-serif;
+    font-size: 12px;
+    transition: .25s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.chatup-bottom-nav .nav-icon {
+    width: 34px;
+    height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    font-size: 23px;
+    transition: .25s ease;
+}
+
+.chatup-bottom-nav a.active {
+    color: #00e676;
+    font-weight: bold;
+    text-shadow: 0 0 12px #00e67666;
+}
+
+.chatup-bottom-nav a.active .nav-icon {
+    color: #00ff83;
+    background: radial-gradient(
+        circle,
+        #00e67630,
+        transparent 72%
+    );
+    box-shadow: 0 0 17px #00e67655;
+    transform: translateY(-2px);
+}
+
+.chatup-bottom-nav a.active::after {
+    content: "";
+    position: absolute;
+    bottom: 7px;
+    width: 42px;
+    height: 4px;
+    border-radius: 10px;
+    background: #00e676;
+    box-shadow: 0 0 12px #00e676;
+}
+
+.chatup-bottom-nav a:active {
+    transform: scale(.92);
+}
+
+@media (max-width: 360px) {
+    .chatup-bottom-nav {
+        left: 7px;
+        right: 7px;
+    }
+
+    .chatup-bottom-nav a {
+        font-size: 11px;
+    }
+}
+</style>
+
+<nav class="chatup-bottom-nav" aria-label="Main navigation">
+
+    <a href="{{ url_for('home') }}"
+       class="{% if request.endpoint == 'home' %}active{% endif %}">
+        <span class="nav-icon">◉</span>
+        <span>Chats</span>
+    </a>
+
+    <a href="{{ url_for('status') }}"
+       class="{% if request.endpoint == 'status' %}active{% endif %}">
+        <span class="nav-icon">◎</span>
+        <span>Updates</span>
+    </a>
+
+    <a href="{{ url_for('calls') }}"
+       class="{% if request.endpoint in ['calls', 'call_select'] %}active{% endif %}">
+        <span class="nav-icon">♧</span>
+        <span>Calls</span>
+    </a>
+
+    <a href="{{ url_for('privacy') }}"
+       class="{% if request.endpoint == 'privacy' %}active{% endif %}">
+        <span class="nav-icon">⚙</span>
+        <span>Settings</span>
+    </a>
+
+</nav>
