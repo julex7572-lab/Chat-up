@@ -7,87 +7,96 @@
 <title>ChatUp - Privacy Settings</title>
 
 <style>
-* { box-sizing: border-box; }
+*{box-sizing:border-box}
 
-body {
-    margin: 0;
-    background: #0b141a;
-    color: #e9edef;
-    font-family: Arial, sans-serif;
+body{
+    margin:0;
+    background:#03130b;
+    color:white;
+    font-family:Arial,sans-serif;
 }
 
-header {
-    background: #202c33;
-    padding: 16px;
-    display: flex;
-    align-items: center;
-    gap: 18px;
+header{
+    background:#052b15;
+    padding:17px;
+    display:flex;
+    align-items:center;
+    gap:15px;
 }
 
-header a {
-    color: #25d366;
-    text-decoration: none;
-    font-size: 25px;
+header a{
+    color:#00e676;
+    text-decoration:none;
+    font-size:22px;
 }
 
-header h2 {
-    margin: 0;
-    font-size: 20px;
+header h2{margin:0;font-size:19px}
+
+.container{
+    max-width:600px;
+    margin:auto;
+    padding:16px;
 }
 
-.container {
-    max-width: 650px;
-    margin: 25px auto;
-    padding: 15px;
+.flash{
+    background:#173d27;
+    border:1px solid #286b43;
+    padding:12px;
+    border-radius:9px;
+    margin-bottom:15px;
 }
 
-.setting {
-    background: #202c33;
-    padding: 18px;
-    border-radius: 10px;
-    margin-top: 15px;
+.section{
+    background:#092719;
+    border:1px solid #174b30;
+    border-radius:13px;
+    padding:16px;
+    margin-bottom:15px;
 }
 
-.setting label {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    font-weight: bold;
-    cursor: pointer;
+.section h3{
+    color:#00e676;
+    margin-top:0;
 }
 
-.setting input {
-    width: 20px;
-    height: 20px;
-    accent-color: #25d366;
+.section p{
+    color:#b7d3c1;
+    font-size:14px;
+    line-height:1.5;
 }
 
-.description {
-    color: #aebac1;
-    line-height: 1.6;
-    font-size: 14px;
-    margin-top: 12px;
+.setting{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:15px;
 }
 
-button {
-    width: 100%;
-    margin-top: 20px;
-    padding: 14px;
-    background: #25d366;
-    color: #062b18;
-    border: none;
-    border-radius: 8px;
-    font-weight: bold;
-    font-size: 15px;
-    cursor: pointer;
+.setting label{
+    font-weight:bold;
 }
 
-.flash {
-    background: #263d32;
-    color: #b9f5ce;
-    padding: 12px;
-    border-radius: 8px;
-    margin-bottom: 12px;
+.setting input{
+    width:22px;
+    height:22px;
+    accent-color:#00e676;
+}
+
+button{
+    width:100%;
+    background:#00e676;
+    color:#03130b;
+    border:0;
+    border-radius:9px;
+    padding:14px;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+.note{
+    font-size:12px;
+    color:#91ae9c;
+    margin-top:10px;
 }
 </style>
 </head>
@@ -95,11 +104,11 @@ button {
 <body>
 
 <header>
-    <a href="{{ url_for('home') }}">←</a>
-    <h2>Privacy settings</h2>
+    <a href="{{ url_for('home') }}">‹</a>
+    <h2>Privacy Settings</h2>
 </header>
 
-<div class="container">
+<main class="container">
 
     {% with messages = get_flashed_messages() %}
         {% for message in messages %}
@@ -107,35 +116,62 @@ button {
         {% endfor %}
     {% endwith %}
 
-    <p class="description">
-        Control how other ChatUp users can find your account.
-    </p>
-
     <form method="POST" action="{{ url_for('privacy') }}">
 
-        <div class="setting">
-            <label>
+        <input
+            type="hidden"
+            name="csrf_token"
+            value="{{ csrf_token() }}"
+        >
+
+        <section class="section">
+            <h3>Phone Number Discovery</h3>
+
+            <div class="setting">
+                <label for="phone_search_enabled">
+                    Allow people to find me using my phone number
+                </label>
+
                 <input
                     type="checkbox"
+                    id="phone_search_enabled"
                     name="phone_search_enabled"
                     value="1"
-                    {% if user['phone_search_enabled'] %}checked{% endif %}
+                    {% if user and user['phone_search_enabled'] %}checked{% endif %}
                 >
-                Allow people to find me using my phone number
-            </label>
+            </div>
 
-            <p class="description">
-                When enabled, someone who searches your exact phone
-                number may find your account. Your phone number will
-                not be displayed in search results.
+            <p>
+                When enabled, someone who searches your phone number may find your
+                account. Your phone number is not displayed in search results.
             </p>
-        </div>
+        </section>
 
-        <button type="submit">Save privacy settings</button>
+        <section class="section">
+            <h3>Private Conversations</h3>
+            <p>
+                ChatUp conversations and calls are restricted to accepted friends.
+                Blocking someone prevents them from communicating with you.
+            </p>
+        </section>
+
+        <section class="section">
+            <h3>Your Account</h3>
+            <p>
+                Only share your ChatUp ID with people you want to connect with.
+                Keep your login details private.
+            </p>
+        </section>
+
+        <button type="submit">Save Privacy Settings</button>
+
+        <p class="note">
+            Your changes will take effect after saving.
+        </p>
 
     </form>
 
-</div>
+</main>
 
 </body>
 </html>
