@@ -7,9 +7,7 @@
 <title>ChatUp Premium - Updates</title>
 
 <style>
-* {
-    box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 :root {
     --bg: #020b06;
@@ -26,11 +24,9 @@ body {
         var(--bg);
     color: white;
     font-family: Arial, sans-serif;
-    padding-bottom: 90px;
+    padding-bottom: 105px;
     min-height: 100vh;
 }
-
-/* HEADER */
 
 header {
     padding: 20px 17px;
@@ -74,8 +70,6 @@ header {
     text-decoration: none;
 }
 
-/* PAGE INTRO */
-
 .page-intro {
     padding: 24px 18px 12px;
 }
@@ -91,18 +85,13 @@ header {
     margin: 7px 0 0;
 }
 
-/* MY STATUS */
-
 .my-status {
     margin: 15px;
     padding: 17px 14px;
     border: 1px solid #087b3b;
     border-radius: 20px;
-    background:
-        linear-gradient(120deg, #06351b, #07170e 65%);
-    box-shadow:
-        0 0 12px #00e67622,
-        inset 0 0 20px #00e6760c;
+    background: linear-gradient(120deg, #06351b, #07170e 65%);
+    box-shadow: 0 0 12px #00e67622, inset 0 0 20px #00e6760c;
     display: flex;
     align-items: center;
     gap: 14px;
@@ -194,8 +183,6 @@ header {
     z-index: 1;
 }
 
-/* CREATE STATUS */
-
 .create-box {
     display: none;
     margin: 15px;
@@ -254,8 +241,6 @@ header {
     color: white;
     margin-left: 6px;
 }
-
-/* RECENT UPDATES */
 
 .section-heading {
     padding: 23px 18px 12px;
@@ -364,60 +349,19 @@ header {
     font-size: 13px;
 }
 
-/* BOTTOM NAVIGATION */
-
-.bottom-nav {
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    background: rgba(3, 17, 9, .97);
-    border-top: 1px solid #14552b;
-    display: flex;
-    justify-content: space-around;
-    padding: 11px 0 max(10px, env(safe-area-inset-bottom));
-    z-index: 20;
-    backdrop-filter: blur(15px);
-}
-
-.bottom-nav a,
-.bottom-nav button {
-    text-decoration: none;
-    color: #91aa9a;
-    text-align: center;
-    font-size: 11px;
-    background: transparent;
-    border: none;
-    cursor: pointer;
-    font-family: Arial, sans-serif;
-    min-width: 60px;
-}
-
-.bottom-nav span {
-    display: block;
-    font-size: 22px;
-    margin-bottom: 4px;
-}
-
-.bottom-nav .selected {
-    color: var(--green);
-    font-weight: bold;
-    text-shadow: 0 0 10px #00e67666;
-}
-
 /* SETTINGS MENU */
 
 .settings-menu {
     display: none;
     position: fixed;
     right: 12px;
-    bottom: 82px;
+    bottom: 100px;
     width: 220px;
     background: #0b2113;
     border: 1px solid #087b3b;
     border-radius: 15px;
     padding: 12px;
-    z-index: 30;
+    z-index: 110;
     box-shadow: 0 0 20px #000b;
 }
 
@@ -465,7 +409,7 @@ header {
     position: fixed;
     inset: 0;
     background: #000;
-    z-index: 100;
+    z-index: 200;
     flex-direction: column;
 }
 
@@ -589,10 +533,7 @@ header {
     <p>Share moments with your friends.</p>
 </div>
 
-<!-- MY STATUS -->
-
 <div class="my-status">
-
     <div class="avatar-wrap">
         <div class="my-avatar">👤</div>
         <div class="add-plus">+</div>
@@ -609,13 +550,9 @@ header {
             aria-label="Add status">
         📷
     </button>
-
 </div>
 
-<!-- CREATE STATUS -->
-
 <div class="create-box" id="createBox">
-
     <h3>Create an Update</h3>
 
     <form method="POST"
@@ -643,11 +580,8 @@ header {
                 onclick="toggleCreate()">
             Cancel
         </button>
-
     </form>
 </div>
-
-<!-- RECENT UPDATES -->
 
 <div class="section-heading">
     <h3>Recent Updates</h3>
@@ -665,18 +599,12 @@ header {
             onclick="openStatus({{ loop.index0 }})">
 
         <div class="status-avatar">
-
             {% if status.filename and status.media_type == 'image' %}
-
                 <img src="{{ url_for('status_upload', filename=status.filename) }}"
                      alt="Status">
-
             {% else %}
-
                 <div class="avatar-placeholder">👤</div>
-
             {% endif %}
-
         </div>
 
         <div class="status-details">
@@ -685,7 +613,6 @@ header {
         </div>
 
         <div class="status-arrow">›</div>
-
     </button>
 
     {% endfor %}
@@ -702,14 +629,10 @@ header {
 
 </div>
 
-<!-- SETTINGS MENU -->
-
 <div class="settings-menu" id="settingsMenu">
-
     <div class="settings-title">⚙️ Settings</div>
 
     <form method="POST" action="{{ url_for('logout') }}">
-
         <input type="hidden"
                name="csrf_token"
                value="{{ csrf_token() }}">
@@ -717,38 +640,11 @@ header {
         <button type="submit" class="logout-link">
             ↪ Log out
         </button>
-
     </form>
-
 </div>
 
-<!-- BOTTOM NAVIGATION -->
-
-<nav class="bottom-nav">
-
-    <a href="{{ url_for('home') }}">
-        <span>💬</span>
-        Chats
-    </a>
-
-    <a class="selected" href="{{ url_for('status') }}">
-        <span>⭕</span>
-        Updates
-    </a>
-
-    <a href="{{ url_for('calls') }}">
-        <span>📞</span>
-        Calls
-    </a>
-
-    <button type="button"
-            id="settingsButton"
-            aria-label="Settings">
-        <span>⚙️</span>
-        Settings
-    </button>
-
-</nav>
+<!-- SHARED PREMIUM NAVIGATION -->
+{% include 'bottom_nav.html' %}
 
 <!-- STATUS VIEWER -->
 
@@ -757,7 +653,6 @@ header {
     <div class="progress-track" id="progressTrack"></div>
 
     <div class="viewer-header">
-
         <button class="close-viewer"
                 onclick="closeStatus()"
                 aria-label="Back to Updates">←</button>
@@ -766,7 +661,6 @@ header {
             <strong id="viewerUsername"></strong>
             <small>ChatUp Status</small>
         </div>
-
     </div>
 
     <div class="viewer-content" id="viewerContent"></div>
@@ -802,31 +696,22 @@ const statuses = [
 
 let currentStatus = 0;
 
-/* CREATE STATUS */
-
 function toggleCreate() {
-
     const box = document.getElementById("createBox");
 
     box.style.display =
         box.style.display === "block" ? "none" : "block";
-
 }
 
-/* SETTINGS */
+/* SETTINGS MENU */
 
-const settingsButton =
-    document.getElementById("settingsButton");
-
-const settingsMenu =
-    document.getElementById("settingsMenu");
+const settingsButton = document.getElementById("settingsButton");
+const settingsMenu = document.getElementById("settingsMenu");
 
 if (settingsButton && settingsMenu) {
 
     settingsButton.addEventListener("click", function() {
-
         settingsMenu.classList.toggle("show");
-
     });
 
     document.addEventListener("click", function(event) {
@@ -835,19 +720,15 @@ if (settingsButton && settingsMenu) {
             !settingsMenu.contains(event.target) &&
             !settingsButton.contains(event.target)
         ) {
-
             settingsMenu.classList.remove("show");
-
         }
 
     });
-
 }
 
 /* STATUS VIEWER */
 
 function openStatus(index) {
-
     if (!statuses.length) return;
 
     currentStatus = index;
@@ -856,11 +737,9 @@ function openStatus(index) {
         .classList.add("active");
 
     showStatus();
-
 }
 
 function showStatus() {
-
     const status = statuses[currentStatus];
 
     if (!status) return;
@@ -868,15 +747,12 @@ function showStatus() {
     document.getElementById("viewerUsername").textContent =
         status.username;
 
-    const content =
-        document.getElementById("viewerContent");
-
+    const content = document.getElementById("viewerContent");
     content.innerHTML = "";
 
     if (status.media && status.type === "image") {
 
         const img = document.createElement("img");
-
         img.src = status.media;
         img.alt = "Status";
 
@@ -885,7 +761,6 @@ function showStatus() {
     } else if (status.media && status.type === "video") {
 
         const video = document.createElement("video");
-
         video.src = status.media;
         video.controls = true;
         video.autoplay = true;
@@ -896,33 +771,25 @@ function showStatus() {
     } else {
 
         const text = document.createElement("div");
-
         text.className = "viewer-text";
         text.textContent = status.text || "Status";
 
         content.appendChild(text);
-
     }
 
     updateProgress();
-
 }
 
 function updateProgress() {
-
-    const track =
-        document.getElementById("progressTrack");
-
+    const track = document.getElementById("progressTrack");
     track.innerHTML = "";
 
     statuses.forEach(function(status, index) {
 
         const segment = document.createElement("div");
-
         segment.className = "progress-segment";
 
         const fill = document.createElement("div");
-
         fill.className = "progress-fill";
 
         if (index <= currentStatus) {
@@ -931,55 +798,36 @@ function updateProgress() {
 
         segment.appendChild(fill);
         track.appendChild(segment);
-
     });
-
 }
 
 function nextStatus() {
-
     if (currentStatus < statuses.length - 1) {
-
         currentStatus++;
         showStatus();
-
     } else {
-
         closeStatus();
-
     }
-
 }
 
 function previousStatus() {
-
     if (currentStatus > 0) {
-
         currentStatus--;
         showStatus();
-
     }
-
 }
 
 function closeStatus() {
-
-    const viewer =
-        document.getElementById("viewer");
-
+    const viewer = document.getElementById("viewer");
     viewer.classList.remove("active");
 
-    const video =
-        document.querySelector("#viewerContent video");
+    const video = document.querySelector("#viewerContent video");
 
     if (video) {
-
         video.pause();
         video.removeAttribute("src");
         video.load();
-
     }
-
 }
 </script>
 
