@@ -362,9 +362,7 @@ def expire_ringing_calls(db):
         SET status = 'missed',
             ended_at = CURRENT_TIMESTAMP
         WHERE status = 'ringing'
-        AND datetime(created_at) <= datetime('now', '-60 seconds')
-    """)
-
+        AND datetime(started_at) <= datetime('now', '-60 seconds')
 
 # =====================================================
 # SOCKET.IO AUTHENTICATION
