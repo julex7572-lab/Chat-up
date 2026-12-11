@@ -14,6 +14,11 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
 
 from database import get_db, create_tables
+from settings_routes import (
+    settings_bp,
+    init_settings_table,
+    get_user_settings
+)
 
 
 # =====================================================
@@ -45,6 +50,9 @@ socketio = SocketIO(
     async_mode="threading",
     cors_allowed_origins=None
 )
+
+# Register settings routes
+app.register_blueprint(settings_bp)
 
 
 # =====================================================
@@ -172,6 +180,9 @@ def run_chatup_migrations():
 
 
 run_chatup_migrations()
+
+# Create the settings table after the main database migrations
+init_settings_table()
 
 
 # =====================================================
@@ -1309,7 +1320,7 @@ def friend_requests():
     if not logged_in():
         return redirect(url_for("login"))
 
-    return redirect(url_for("add_friends"))
+    return redirect(url_for("add_friends))
 
 
 @app.route(
@@ -1538,12 +1549,16 @@ def chat():
         flash("This account is unavailable or has blocked you.")
         return redirect(url_for("home"))
 
+    # Load this user's chat preferences
+    user_settings = get_user_settings(current_id)
+
     return render_template(
         "chat.html",
         username=session["username"],
         users=users,
         recipient=recipient,
-        messages=messages
+        messages=messages,
+        settings=user_settings
     )
 
 
