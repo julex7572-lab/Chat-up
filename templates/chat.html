@@ -426,9 +426,14 @@ body.wallpaper-default .messages{
     <h3>Chats</h3>
     {% for user in users %}
         <a class="user-link {% if recipient and recipient['id'] == user['id'] %}active{% endif %}"
-           href="{{ url_for('chat', **{'with': user['username']}) }}">
+           href="{{ url_for('chat', user_id=user['id']) }}">
             <div class="user-avatar">👤</div>
-            {{ user["username"] }}
+            <span>
+                {{ user["display_name"] or user["username"] }}
+                <small style="display:block;color:#8696a0">
+                    @{{ user["username"] }}
+                </small>
+            </span>
         </a>
     {% else %}
         <p>No other users yet.</p>
@@ -443,8 +448,8 @@ body.wallpaper-default .messages{
     <a href="{{ url_for('home') }}" class="back-link" aria-label="Back to Chats">‹</a>
     <div class="contact-avatar">👤</div>
     <div class="contact-info">
-        <strong>{{ recipient["username"] }}</strong>
-        <small>ChatUp conversation</small>
+        <strong>{{ recipient["display_name"] or recipient["username"] }}</strong>
+        <small>@{{ recipient["username"] }} · ChatUp conversation</small>
     </div>
     <div class="header-actions">
         <button type="button" class="call-button" id="voiceCallButton" title="Voice call">☎</button>
@@ -538,7 +543,7 @@ body.wallpaper-default .messages{
 
             <div class="message-actions">
                 <form action="{{ url_for('delete_message', message_id=msg['id']) }}" method="POST">
-                    <input type="hidden" name="recipient" value="{{ recipient['username'] }}">
+                    <input type="hidden" name="recipient_id" value="{{ recipient['id'] }}">
                     <input type="hidden" name="action" value="me">
                     <button type="submit" class="message-action delete">Delete for me</button>
                 </form>
@@ -546,7 +551,7 @@ body.wallpaper-default .messages{
                 {% if msg["sender_id"] == session["user_id"] %}
                 <form action="{{ url_for('delete_message', message_id=msg['id']) }}" method="POST"
                       onsubmit="return confirm('Delete this message for everyone?')">
-                    <input type="hidden" name="recipient" value="{{ recipient['username'] }}">
+                    <input type="hidden" name="recipient_id" value="{{ recipient['id'] }}">
                     <input type="hidden" name="action" value="everyone">
                     <button type="submit" class="message-action delete">Delete for everyone</button>
                 </form>
@@ -569,7 +574,7 @@ body.wallpaper-default .messages{
             <button type="button" class="icon-button" id="emojiButton" title="Emoji">☺</button>
 
             <form action="{{ url_for('send_message') }}" method="POST" class="message-form" id="messageForm">
-                <input type="hidden" name="recipient" value="{{ recipient['username'] }}">
+                <input type="hidden" name="recipient_id" value="{{ recipient['id'] }}">
                 <input type="text" class="message-input" id="messageInput" name="message"
                        placeholder="Message..." maxlength="2000" autocomplete="off">
                 <button type="submit" class="send-button" title="Send message">➤</button>
@@ -603,7 +608,7 @@ body.wallpaper-default .messages{
     </div>
 
     <form action="{{ url_for('send_media') }}" method="POST" enctype="multipart/form-data" id="mediaForm">
-        <input type="hidden" name="recipient" value="{{ recipient['username'] }}">
+        <input type="hidden" name="recipient_id" value="{{ recipient['id'] }}">
         <input type="hidden" name="message" value="">
         <input type="hidden" name="view_once" id="mediaViewOnce" value="">
         <input type="file" name="picture" id="pictureInput" class="hidden-input" accept="image/*">
@@ -612,14 +617,14 @@ body.wallpaper-default .messages{
     </form>
 
     <form action="{{ url_for('send_media') }}" method="POST" enctype="multipart/form-data" id="documentForm">
-        <input type="hidden" name="recipient" value="{{ recipient['username'] }}">
+        <input type="hidden" name="recipient_id" value="{{ recipient['id'] }}">
         <input type="hidden" name="message" value="">
         <input type="file" name="document" id="documentInput" class="hidden-input"
                accept=".pdf,.doc,.docx,.txt,.xls,.xlsx,.ppt,.pptx,.csv">
     </form>
 
     <form action="{{ url_for('send_media') }}" method="POST" enctype="multipart/form-data" id="videoForm">
-        <input type="hidden" name="recipient" value="{{ recipient['username'] }}">
+        <input type="hidden" name="recipient_id" value="{{ recipient['id'] }}">
         <input type="hidden" name="message" value="">
         <input type="hidden" name="view_once" id="videoViewOnce" value="">
         <input type="file" name="video" id="videoInput" class="hidden-input"
@@ -646,7 +651,7 @@ body.wallpaper-default .messages{
     <div id="locationStatus"></div>
 
     <form action="{{ url_for('send_media') }}" method="POST" enctype="multipart/form-data" id="voiceForm">
-        <input type="hidden" name="recipient" value="{{ recipient['username'] }}">
+        <input type="hidden" name="recipient_id" value="{{ recipient['id'] }}">
         <input type="hidden" name="message" value="Voice note">
         <input type="file" name="voice" id="recordedVoice" class="hidden-input" required>
         <div id="recordStatus"></div>
@@ -665,7 +670,7 @@ body.wallpaper-default .messages{
     </div>
 </div>
 <div class="messages">
-    <p class="empty">Welcome to ChatUp! 💙<br><br>Select a friend to start chatting.</p>
+    <p class="empty">Welcome to ChatUp! 💙<br><br>Select a contact to start chatting.</p>
 </div>
 
 {% endif %}
@@ -698,7 +703,7 @@ body.wallpaper-default .messages{
     </div>
 </div>
 
-<!-- Add CSRF token to every POST form on this page -->
+<!-- ADD CSRF TOKEN TO EVERY POST FORM -->
 <script>
 const chatUpCsrfToken = {{ csrf_token()|tojson }};
 
@@ -883,7 +888,7 @@ if (moreButton && moreMenu) {
         });
     });
 
-    // Restore saved browser preferences
+    // RESTORE SAVED BROWSER PREFERENCES
     const savedMute = localStorage.getItem("chatup_muted_" + recipientId);
     const muteOption = document.getElementById("muteOption");
 
