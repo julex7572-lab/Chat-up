@@ -8,13 +8,9 @@ from flask import (
     Flask, render_template, request, redirect,
     url_for, session, flash, send_from_directory, abort
 )
-from flask_socketio import (
-    SocketIO, emit, join_room, disconnect
-)
+from flask_socketio import SocketIO, emit, join_room, disconnect
 from flask_wtf.csrf import CSRFProtect
-from werkzeug.security import (
-    generate_password_hash, check_password_hash
-)
+from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
 
 from database import get_db, create_tables
@@ -30,9 +26,7 @@ secret_key = os.environ.get("SECRET_KEY")
 
 if not secret_key:
     if os.environ.get("RENDER"):
-        raise RuntimeError(
-            "SECRET_KEY must be set in Render environment variables."
-        )
+        raise RuntimeError("SECRET_KEY must be set in Render environment variables.")
     secret_key = secrets.token_hex(32)
 
 app.secret_key = secret_key
@@ -66,24 +60,14 @@ DOCUMENT_FOLDER = os.path.join(UPLOAD_ROOT, "documents")
 STATUS_FOLDER = os.path.join(UPLOAD_ROOT, "statuses")
 
 for folder in (
-    VIDEO_FOLDER,
-    IMAGE_FOLDER,
-    VOICE_FOLDER,
-    DOCUMENT_FOLDER,
-    STATUS_FOLDER
+    VIDEO_FOLDER, IMAGE_FOLDER, VOICE_FOLDER,
+    DOCUMENT_FOLDER, STATUS_FOLDER
 ):
     os.makedirs(folder, exist_ok=True)
 
+OLD_UPLOAD_ROOT = os.path.join(app.root_path, "static", "uploads")
 
-# Preserve files from the previous static/uploads directory.
-OLD_UPLOAD_ROOT = os.path.join(
-    app.root_path, "static", "uploads"
-)
-
-for category in (
-    "videos", "images", "voices",
-    "documents", "statuses"
-):
+for category in ("videos", "images", "voices", "documents", "statuses"):
     old_folder = os.path.join(OLD_UPLOAD_ROOT, category)
     new_folder = os.path.join(UPLOAD_ROOT, category)
 
@@ -96,13 +80,12 @@ for category in (
                 try:
                     shutil.move(old_path, new_path)
                 except OSError:
-                    app.logger.exception(
-                        "Could not migrate upload: %s", filename
-                    )
+                    app.logger.exception("Could not migrate upload: %s", filename)
 
 
 ALLOWED_VIDEO = {"mp4", "webm", "mov"}
 ALLOWED_IMAGE = {"jpg", "jpeg", "png", "webp", "gif"}
+ALLOWED_PROFILE_IMAGE = {"jpg", "jpeg", "png", "webp"}
 ALLOWED_AUDIO = {"webm", "ogg", "mp3", "wav", "m4a", "mp4"}
 ALLOWED_DOCUMENT = {
     "pdf", "doc", "docx", "txt",
@@ -111,7 +94,7 @@ ALLOWED_DOCUMENT = {
 
 
 # =====================================================
-# DATABASE SETUP AND MIGRATIONS
+# DATABASE SETUP
 # =====================================================
 
 create_tables()
@@ -123,16 +106,13 @@ def run_chatup_migrations():
     try:
         message_columns = {
             row["name"]
-            for row in db.execute(
-                "PRAGMA table_info(messages)"
-            ).fetchall()
+            for row in db.execute("PRAGMA table_info(messages)").fetchall()
         }
 
         if "deleted_for_everyone" not in message_columns:
             db.execute("""
                 ALTER TABLE messages
-                ADD COLUMN deleted_for_everyone INTEGER
-                NOT NULL DEFAULT 0
+                ADD COLUMN deleted_for_everyone INTEGER NOT NULL DEFAULT 0
             """)
 
         attachment_columns = {
@@ -159,7 +139,7 @@ def run_chatup_migrations():
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 message_id INTEGER NOT NULL,
                 user_id INTEGER NOT NULL,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                deleted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 UNIQUE(message_id, user_id),
                 FOREIGN KEY(message_id) REFERENCES messages(id),
                 FOREIGN KEY(user_id) REFERENCES users(id)
@@ -206,8 +186,11 @@ def normalize_phone(phone):
     return re.sub(r"\D", "", phone or "")
 
 
-def save_upload(file, folder, allowed_extensions):
+def chat_url(user_id):
+    return url_for("chat", user_id=user_id)
 
+
+def save_upload(file, folder, allowed_extensions):
     if not file or not file.filename:
         return None
 
@@ -243,10 +226,8 @@ def save_upload(file, folder, allowed_extensions):
 
     except Exception:
         app.logger.exception("File upload failed")
-
         if os.path.exists(path):
             os.remove(path)
-
         return None
 
 
@@ -264,56 +245,75 @@ def delete_upload(folder, filename):
 
 
 def are_friends(db, user_a, user_b):
-
     if not user_a or not user_b or user_a == user_b:
         return False
 
     low_id = min(user_a, user_b)
     high_id = max(user_a, user_b)
 
-    friendship = db.execute(
-        """
+    friendship = db.execute("""
         SELECT id FROM friends
         WHERE user1_id = ? AND user2_id = ?
-        """,
-        (low_id, high_id)
-    ).fetchone()
+    """, (low_id, high_id)).fetchone()
 
     if not friendship:
         return False
 
-    blocked = db.execute(
-        """
+    blocked = db.execute("""
         SELECT id FROM blocked_users
         WHERE
             (blocker_id = ? AND blocked_id = ?)
             OR
             (blocker_id = ? AND blocked_id = ?)
         LIMIT 1
-        """,
-        (user_a, user_b, user_b, user_a)
-    ).fetchone()
+    """, (user_a, user_b, user_b, user_a)).fetchone()
 
     return blocked is None
 
 
-def get_private_recipient(username):
-
-    if not username:
-        return None
-
+def get_private_recipient(user_id=None, username=None):
     db = get_db()
 
     try:
-        recipient = db.execute(
-            """
-            SELECT id, username
-            FROM users
-            WHERE username = ? COLLATE NOCASE
-            AND id != ?
-            """,
-            (username, session["user_id"])
-        ).fetchone()
+        recipient = None
+
+        if user_id:
+            recipient = db.execute("""
+                SELECT id, username, uid
+                FROM users
+                WHERE id = ? AND id != ?
+            """, (user_id, session["user_id"])).fetchone()
+
+        elif username:
+            # Compatibility with older forms.
+            # Never choose an arbitrary account when names are duplicated.
+            matches = db.execute("""
+                SELECT u.id, u.username, u.uid
+                FROM users u
+                JOIN friends f
+                  ON (
+                    (f.user1_id = ? AND f.user2_id = u.id)
+                    OR
+                    (f.user2_id = ? AND f.user1_id = u.id)
+                  )
+                WHERE u.username = ? COLLATE NOCASE
+                AND u.id != ?
+                AND NOT EXISTS (
+                    SELECT 1 FROM blocked_users b
+                    WHERE
+                        (b.blocker_id = ? AND b.blocked_id = u.id)
+                        OR
+                        (b.blocker_id = u.id AND b.blocked_id = ?)
+                )
+                LIMIT 2
+            """, (
+                session["user_id"], session["user_id"],
+                username, session["user_id"],
+                session["user_id"], session["user_id"]
+            )).fetchall()
+
+            if len(matches) == 1:
+                recipient = matches[0]
 
         if recipient and are_friends(
             db, session["user_id"], recipient["id"]
@@ -326,15 +326,14 @@ def get_private_recipient(username):
         db.close()
 
 
-def chat_redirect(username):
-    return redirect(url_for("chat", **{"with": username}))
-
-
 def get_friend_users(db, current_id):
-
-    return db.execute(
-        """
-        SELECT u.id, u.username, u.uid
+    return db.execute("""
+        SELECT
+            u.id,
+            u.username,
+            u.uid,
+            u.display_name,
+            u.profile_picture
         FROM friends f
         JOIN users u
           ON u.id = CASE
@@ -343,22 +342,18 @@ def get_friend_users(db, current_id):
           END
         WHERE (f.user1_id = ? OR f.user2_id = ?)
         AND NOT EXISTS (
-            SELECT 1
-            FROM blocked_users b
+            SELECT 1 FROM blocked_users b
             WHERE
                 (b.blocker_id = ? AND b.blocked_id = u.id)
                 OR
                 (b.blocker_id = u.id AND b.blocked_id = ?)
         )
         ORDER BY u.username COLLATE NOCASE
-        """,
-        (current_id, current_id, current_id, current_id, current_id)
-    ).fetchall()
+    """, (
+        current_id, current_id, current_id,
+        current_id, current_id
+    )).fetchall()
 
-
-# =====================================================
-# EXPIRE OLD RINGING CALLS
-# =====================================================
 
 def expire_ringing_calls(db):
     db.execute("""
@@ -376,7 +371,6 @@ def expire_ringing_calls(db):
 
 @socketio.on("connect")
 def socket_connect(auth=None):
-
     if not logged_in():
         disconnect()
         return False
@@ -385,18 +379,13 @@ def socket_connect(auth=None):
 
 
 # =====================================================
-# START CALL
+# CALL SOCKET EVENTS
 # =====================================================
 
 @socketio.on("call_user")
 def call_user(data):
-
-    if not logged_in():
+    if not logged_in() or not isinstance(data, dict):
         emit("call_error", {"message": "Please log in first."})
-        return
-
-    if not isinstance(data, dict):
-        emit("call_error", {"message": "Invalid call request."})
         return
 
     try:
@@ -443,8 +432,7 @@ def call_user(data):
             emit("call_error", {"message": "User not found."})
             return
 
-        active_call = db.execute(
-            """
+        active_call = db.execute("""
             SELECT id FROM calls
             WHERE status IN ('ringing', 'ongoing')
             AND (
@@ -452,9 +440,9 @@ def call_user(data):
                 OR receiver_id IN (?, ?)
             )
             LIMIT 1
-            """,
-            (caller_id, receiver_id, caller_id, receiver_id)
-        ).fetchone()
+        """, (
+            caller_id, receiver_id, caller_id, receiver_id
+        )).fetchone()
 
         if active_call:
             db.commit()
@@ -463,14 +451,11 @@ def call_user(data):
             })
             return
 
-        cursor = db.execute(
-            """
+        cursor = db.execute("""
             INSERT INTO calls
             (caller_id, receiver_id, call_type, status)
             VALUES (?, ?, ?, 'ringing')
-            """,
-            (caller_id, receiver_id, call_type)
-        )
+        """, (caller_id, receiver_id, call_type))
 
         call_id = cursor.lastrowid
         db.commit()
@@ -495,21 +480,14 @@ def call_user(data):
     except Exception:
         db.rollback()
         app.logger.exception("Call creation failed")
-        emit("call_error", {
-            "message": "Could not start the call."
-        })
+        emit("call_error", {"message": "Could not start the call."})
 
     finally:
         db.close()
 
 
-# =====================================================
-# ACCEPT CALL
-# =====================================================
-
 @socketio.on("accept_call")
 def accept_call(data):
-
     if not logged_in() or not isinstance(data, dict):
         return
 
@@ -524,16 +502,12 @@ def accept_call(data):
     try:
         expire_ringing_calls(db)
 
-        call = db.execute(
-            """
-            SELECT *
-            FROM calls
+        call = db.execute("""
+            SELECT * FROM calls
             WHERE id = ?
             AND receiver_id = ?
             AND status = 'ringing'
-            """,
-            (call_id, current_id)
-        ).fetchone()
+        """, (call_id, current_id)).fetchone()
 
         if not call:
             db.commit()
@@ -549,48 +523,33 @@ def accept_call(data):
             })
             return
 
-        db.execute(
-            """
-            UPDATE calls
-            SET status = 'ongoing'
+        db.execute("""
+            UPDATE calls SET status = 'ongoing'
             WHERE id = ? AND status = 'ringing'
-            """,
-            (call_id,)
-        )
+        """, (call_id,))
 
         db.commit()
 
-        payload = {
-            "call_id": call_id,
-            "receiver_id": current_id
-        }
+        payload = {"call_id": call_id, "receiver_id": current_id}
 
         socketio.emit(
             "call_accepted",
             payload,
             room=user_room(call["caller_id"])
         )
-
         emit("call_accepted", payload)
 
     except Exception:
         db.rollback()
         app.logger.exception("Accept call failed")
-        emit("call_error", {
-            "message": "Could not accept the call."
-        })
+        emit("call_error", {"message": "Could not accept the call."})
 
     finally:
         db.close()
 
 
-# =====================================================
-# REJECT CALL
-# =====================================================
-
 @socketio.on("reject_call")
 def reject_call(data):
-
     if not logged_in() or not isinstance(data, dict):
         return
 
@@ -603,29 +562,19 @@ def reject_call(data):
     db = get_db()
 
     try:
-        call = db.execute(
-            """
-            SELECT *
-            FROM calls
-            WHERE id = ?
-            AND receiver_id = ?
-            AND status = 'ringing'
-            """,
-            (call_id, current_id)
-        ).fetchone()
+        call = db.execute("""
+            SELECT * FROM calls
+            WHERE id = ? AND receiver_id = ? AND status = 'ringing'
+        """, (call_id, current_id)).fetchone()
 
         if not call:
             return
 
-        db.execute(
-            """
+        db.execute("""
             UPDATE calls
-            SET status = 'rejected',
-                ended_at = CURRENT_TIMESTAMP
+            SET status = 'rejected', ended_at = CURRENT_TIMESTAMP
             WHERE id = ?
-            """,
-            (call_id,)
-        )
+        """, (call_id,))
 
         db.commit()
 
@@ -643,13 +592,8 @@ def reject_call(data):
         db.close()
 
 
-# =====================================================
-# CANCEL CALL
-# =====================================================
-
 @socketio.on("cancel_call")
 def cancel_call(data):
-
     if not logged_in() or not isinstance(data, dict):
         return
 
@@ -662,29 +606,19 @@ def cancel_call(data):
     db = get_db()
 
     try:
-        call = db.execute(
-            """
-            SELECT *
-            FROM calls
-            WHERE id = ?
-            AND caller_id = ?
-            AND status = 'ringing'
-            """,
-            (call_id, current_id)
-        ).fetchone()
+        call = db.execute("""
+            SELECT * FROM calls
+            WHERE id = ? AND caller_id = ? AND status = 'ringing'
+        """, (call_id, current_id)).fetchone()
 
         if not call:
             return
 
-        db.execute(
-            """
+        db.execute("""
             UPDATE calls
-            SET status = 'missed',
-                ended_at = CURRENT_TIMESTAMP
+            SET status = 'missed', ended_at = CURRENT_TIMESTAMP
             WHERE id = ?
-            """,
-            (call_id,)
-        )
+        """, (call_id,))
 
         db.commit()
 
@@ -702,13 +636,8 @@ def cancel_call(data):
         db.close()
 
 
-# =====================================================
-# END CALL
-# =====================================================
-
 @socketio.on("end_call")
 def end_call(data):
-
     if not logged_in() or not isinstance(data, dict):
         return
 
@@ -721,16 +650,12 @@ def end_call(data):
     db = get_db()
 
     try:
-        call = db.execute(
-            """
-            SELECT *
-            FROM calls
+        call = db.execute("""
+            SELECT * FROM calls
             WHERE id = ?
             AND (caller_id = ? OR receiver_id = ?)
             AND status IN ('ringing', 'ongoing')
-            """,
-            (call_id, current_id, current_id)
-        ).fetchone()
+        """, (call_id, current_id, current_id)).fetchone()
 
         if not call:
             return
@@ -745,28 +670,21 @@ def end_call(data):
             "missed" if call["status"] == "ringing" else "ended"
         )
 
-        db.execute(
-            """
+        db.execute("""
             UPDATE calls
             SET status = ?, ended_at = CURRENT_TIMESTAMP
             WHERE id = ?
-            """,
-            (new_status, call_id)
-        )
+        """, (new_status, call_id))
 
         db.commit()
 
-        payload = {
-            "call_id": call_id,
-            "reason": new_status
-        }
+        payload = {"call_id": call_id, "reason": new_status}
 
         socketio.emit(
             "call_ended",
             payload,
             room=user_room(other_user)
         )
-
         emit("call_ended", payload)
 
     except Exception:
@@ -777,32 +695,22 @@ def end_call(data):
         db.close()
 
 
-# =====================================================
-# WEBRTC SIGNALING
-# =====================================================
-
 def get_call_for_user(call_id, current_id):
-
     db = get_db()
 
     try:
-        return db.execute(
-            """
-            SELECT *
-            FROM calls
+        return db.execute("""
+            SELECT * FROM calls
             WHERE id = ?
             AND (caller_id = ? OR receiver_id = ?)
             AND status = 'ongoing'
-            """,
-            (call_id, current_id, current_id)
-        ).fetchone()
+        """, (call_id, current_id, current_id)).fetchone()
 
     finally:
         db.close()
 
 
 def relay_call_signal(event_name, data, field_name):
-
     if not logged_in() or not isinstance(data, dict):
         return
 
@@ -813,10 +721,7 @@ def relay_call_signal(event_name, data, field_name):
 
     signal_data = data.get(field_name)
 
-    if signal_data is None:
-        return
-
-    if len(str(signal_data)) > 100000:
+    if signal_data is None or len(str(signal_data)) > 100000:
         return
 
     current_id = session["user_id"]
@@ -863,20 +768,20 @@ def ice_candidate(data):
 
 @app.route("/")
 def home():
-
     chats = []
 
     if logged_in():
-
         current_id = session["user_id"]
         db = get_db()
 
         try:
-            chats = db.execute(
-                """
+            chats = db.execute("""
                 SELECT
                     u.id,
                     u.username,
+                    u.uid,
+                    u.display_name,
+                    u.profile_picture,
 
                     (
                         SELECT
@@ -892,8 +797,7 @@ def home():
                             (m.sender_id = ? AND m.receiver_id = u.id)
                         )
                         AND NOT EXISTS (
-                            SELECT 1
-                            FROM message_deletions d
+                            SELECT 1 FROM message_deletions d
                             WHERE d.message_id = m.id
                             AND d.user_id = ?
                         )
@@ -910,8 +814,7 @@ def home():
                             (m.sender_id = ? AND m.receiver_id = u.id)
                         )
                         AND NOT EXISTS (
-                            SELECT 1
-                            FROM message_deletions d
+                            SELECT 1 FROM message_deletions d
                             WHERE d.message_id = m.id
                             AND d.user_id = ?
                         )
@@ -920,7 +823,6 @@ def home():
                     ) AS last_time
 
                 FROM friends f
-
                 JOIN users u
                   ON u.id = CASE
                       WHEN f.user1_id = ? THEN f.user2_id
@@ -930,41 +832,35 @@ def home():
                 WHERE (f.user1_id = ? OR f.user2_id = ?)
 
                 AND NOT EXISTS (
-                    SELECT 1
-                    FROM blocked_users b
+                    SELECT 1 FROM blocked_users b
                     WHERE
                         (b.blocker_id = ? AND b.blocked_id = u.id)
                         OR
                         (b.blocker_id = u.id AND b.blocked_id = ?)
                 )
 
-                ORDER BY
-                    (
-                        SELECT MAX(m.id)
-                        FROM messages m
-                        WHERE (
-                            (m.sender_id = u.id AND m.receiver_id = ?)
-                            OR
-                            (m.sender_id = ? AND m.receiver_id = u.id)
-                        )
-                        AND NOT EXISTS (
-                            SELECT 1
-                            FROM message_deletions d
-                            WHERE d.message_id = m.id
-                            AND d.user_id = ?
-                        )
-                    ) DESC,
-                    u.username COLLATE NOCASE
-                """,
-                (
-                    current_id, current_id, current_id,
-                    current_id, current_id, current_id,
-                    current_id,
-                    current_id, current_id,
-                    current_id, current_id,
-                    current_id, current_id, current_id
-                )
-            ).fetchall()
+                ORDER BY (
+                    SELECT MAX(m.id)
+                    FROM messages m
+                    WHERE (
+                        (m.sender_id = u.id AND m.receiver_id = ?)
+                        OR
+                        (m.sender_id = ? AND m.receiver_id = u.id)
+                    )
+                    AND NOT EXISTS (
+                        SELECT 1 FROM message_deletions d
+                        WHERE d.message_id = m.id
+                        AND d.user_id = ?
+                    )
+                ) DESC, u.username COLLATE NOCASE
+            """, (
+                current_id, current_id, current_id,
+                current_id, current_id, current_id,
+                current_id,
+                current_id, current_id,
+                current_id, current_id,
+                current_id, current_id, current_id
+            )).fetchall()
 
         finally:
             db.close()
@@ -983,9 +879,7 @@ def home():
 
 @app.route("/signup", methods=["GET", "POST"])
 def signup():
-
     if request.method == "POST":
-
         username = request.form.get("username", "").strip()
         email = request.form.get("email", "").strip().lower()
         phone = request.form.get("phone", "").strip()
@@ -1010,30 +904,39 @@ def signup():
         db = get_db()
 
         try:
-            db.execute(
-                """
-                INSERT INTO users
-                (username, email, phone, password)
+            existing = db.execute("""
+                SELECT COUNT(*) AS total
+                FROM users
+                WHERE username = ? COLLATE NOCASE
+            """, (username,)).fetchone()["total"]
+
+            if existing >= 5:
+                flash("This username already has five accounts. Choose another.")
+                return redirect(url_for("signup"))
+
+            db.execute("""
+                INSERT INTO users (username, email, phone, password)
                 VALUES (?, ?, ?, ?)
-                """,
-                (
-                    username,
-                    email,
-                    phone,
-                    generate_password_hash(password)
-                )
-            )
+            """, (
+                username,
+                email,
+                phone,
+                generate_password_hash(password)
+            ))
 
             db.commit()
-
             flash("Account created! Please log in.")
             return redirect(url_for("login"))
 
         except Exception as error:
             db.rollback()
 
-            if "UNIQUE constraint failed" in str(error):
-                flash("Username, email or phone already registered.")
+            if "UNIQUE constraint failed: users.email" in str(error):
+                flash("This email is already registered.")
+            elif "UNIQUE constraint failed: users.phone" in str(error):
+                flash("This phone number is already registered.")
+            elif "five accounts" in str(error):
+                flash("This username already has five accounts.")
             else:
                 app.logger.exception("Signup failed")
                 flash("Could not create account.")
@@ -1052,9 +955,7 @@ def signup():
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
-
     if request.method == "POST":
-
         identity = (
             request.form.get("login")
             or request.form.get("identity")
@@ -1064,23 +965,28 @@ def login():
         password = request.form.get("password", "")
 
         db = get_db()
+        user = None
 
         try:
-            user = db.execute(
-                """
+            candidates = db.execute("""
                 SELECT *
                 FROM users
                 WHERE username = ? COLLATE NOCASE
                    OR email = ? COLLATE NOCASE
                    OR phone = ?
-                """,
-                (identity, identity.lower(), identity)
-            ).fetchone()
+                ORDER BY id
+            """, (identity, identity.lower(), identity)).fetchall()
+
+            # Check every matching account until the correct password is found.
+            for candidate in candidates:
+                if check_password_hash(candidate["password"], password):
+                    user = candidate
+                    break
 
         finally:
             db.close()
 
-        if user and check_password_hash(user["password"], password):
+        if user:
             session.clear()
             session["user_id"] = user["id"]
             session["username"] = user["username"]
@@ -1092,12 +998,162 @@ def login():
 
 
 # =====================================================
+# PROFILE
+# =====================================================
+
+@app.route("/profile", methods=["GET", "POST"])
+def profile():
+    if not logged_in():
+        return redirect(url_for("login"))
+
+    current_id = session["user_id"]
+    db = get_db()
+
+    try:
+        user = db.execute(
+            "SELECT * FROM users WHERE id = ?",
+            (current_id,)
+        ).fetchone()
+
+        if not user:
+            session.clear()
+            return redirect(url_for("login"))
+
+        if request.method == "POST":
+            display_name = request.form.get("display_name", "").strip()
+            username = request.form.get("username", "").strip()
+            bio = request.form.get("bio", "").strip()
+
+            if not display_name or len(display_name) > 50:
+                flash("Display name must be between 1 and 50 characters.")
+                return redirect(url_for("profile"))
+
+            if not re.fullmatch(r"[A-Za-z0-9_]{3,30}", username):
+                flash("Username must be 3–30 letters, numbers or underscores.")
+                return redirect(url_for("profile"))
+
+            if len(bio) > 160:
+                flash("Bio cannot exceed 160 characters.")
+                return redirect(url_for("profile"))
+
+            # Count other accounts using this username.
+            duplicate_count = db.execute("""
+                SELECT COUNT(*) AS total
+                FROM users
+                WHERE username = ? COLLATE NOCASE
+                AND id != ?
+            """, (username, current_id)).fetchone()["total"]
+
+            if duplicate_count >= 5:
+                flash("Five other accounts already use that username.")
+                return redirect(url_for("profile"))
+
+            old_picture = user["profile_picture"]
+            new_picture = old_picture
+
+            upload = request.files.get("profile_picture")
+
+            if upload and upload.filename:
+                new_picture = save_upload(
+                    upload,
+                    IMAGE_FOLDER,
+                    ALLOWED_PROFILE_IMAGE
+                )
+
+                if not new_picture:
+                    flash("Choose a JPG, JPEG, PNG or WEBP profile picture.")
+                    return redirect(url_for("profile"))
+
+            try:
+                db.execute("""
+                    UPDATE users
+                    SET display_name = ?,
+                        username = ?,
+                        bio = ?,
+                        profile_picture = ?
+                    WHERE id = ?
+                """, (
+                    display_name,
+                    username,
+                    bio,
+                    new_picture,
+                    current_id
+                ))
+
+                db.commit()
+
+                session["username"] = username
+
+                if old_picture and old_picture != new_picture:
+                    delete_upload(IMAGE_FOLDER, old_picture)
+
+                flash("Your profile has been updated.")
+                return redirect(url_for("profile"))
+
+            except Exception as error:
+                db.rollback()
+
+                if new_picture and new_picture != old_picture:
+                    delete_upload(IMAGE_FOLDER, new_picture)
+
+                if "five accounts" in str(error):
+                    flash("Five accounts already use that username.")
+                else:
+                    app.logger.exception("Profile update failed")
+                    flash("Could not update your profile.")
+
+                return redirect(url_for("profile"))
+
+        user = db.execute(
+            "SELECT * FROM users WHERE id = ?",
+            (current_id,)
+        ).fetchone()
+
+    finally:
+        db.close()
+
+    return render_template("profile.html", user=user)
+
+
+# =====================================================
+# PROFILE PICTURE
+# =====================================================
+
+@app.route("/profile-picture/<filename>")
+def profile_picture(filename):
+    if not logged_in():
+        return redirect(url_for("login"))
+
+    current_id = session["user_id"]
+    db = get_db()
+
+    try:
+        owner = db.execute("""
+            SELECT id
+            FROM users
+            WHERE profile_picture = ?
+        """, (filename,)).fetchone()
+
+        if not owner:
+            abort(404)
+
+        if owner["id"] != current_id and not are_friends(
+            db, current_id, owner["id"]
+        ):
+            abort(404)
+
+    finally:
+        db.close()
+
+    return send_from_directory(IMAGE_FOLDER, filename)
+
+
+# =====================================================
 # ADD FRIENDS / SEARCH
 # =====================================================
 
 @app.route("/add-friends", methods=["GET", "POST"])
 def add_friends():
-
     if not logged_in():
         return redirect(url_for("login"))
 
@@ -1105,54 +1161,44 @@ def add_friends():
     search_term = ""
 
     if request.method == "POST":
-
         search_term = request.form.get("search", "").strip()
 
         if search_term:
-
             db = get_db()
 
             try:
-                results = db.execute(
-                    """
-                    SELECT id, username, uid
+                # Exact username can return up to five different accounts.
+                results = db.execute("""
+                    SELECT
+                        id, username, uid, display_name, profile_picture
                     FROM users
                     WHERE id != ?
                     AND (
                         username = ? COLLATE NOCASE
                         OR uid = ? COLLATE NOCASE
                     )
+                    ORDER BY username COLLATE NOCASE, id
                     LIMIT 10
-                    """,
-                    (
-                        session["user_id"],
-                        search_term,
-                        search_term
-                    )
-                ).fetchall()
+                """, (
+                    session["user_id"],
+                    search_term,
+                    search_term
+                )).fetchall()
 
                 if not results:
-
                     phone_digits = normalize_phone(search_term)
 
                     if phone_digits:
-                        candidates = db.execute(
-                            """
-                            SELECT id, username, uid, phone
+                        candidates = db.execute("""
+                            SELECT id, username, uid, phone,
+                                   display_name, profile_picture
                             FROM users
                             WHERE id != ?
                             AND phone_search_enabled = 1
-                            """,
-                            (session["user_id"],)
-                        ).fetchall()
+                        """, (session["user_id"],)).fetchall()
 
                         results = [
-                            {
-                                "id": item["id"],
-                                "username": item["username"],
-                                "uid": item["uid"]
-                            }
-                            for item in candidates
+                            item for item in candidates
                             if normalize_phone(item["phone"]) == phone_digits
                         ]
 
@@ -1172,7 +1218,6 @@ def add_friends():
 
 @app.route("/friend-request/<int:target_id>", methods=["POST"])
 def send_friend_request(target_id):
-
     if not logged_in():
         return redirect(url_for("login"))
 
@@ -1198,67 +1243,46 @@ def send_friend_request(target_id):
             flash("You are already friends.")
             return redirect(url_for("add_friends"))
 
-        blocked = db.execute(
-            """
+        blocked = db.execute("""
             SELECT id FROM blocked_users
             WHERE
                 (blocker_id = ? AND blocked_id = ?)
                 OR
                 (blocker_id = ? AND blocked_id = ?)
             LIMIT 1
-            """,
-            (current_id, target_id, target_id, current_id)
-        ).fetchone()
+        """, (current_id, target_id, target_id, current_id)).fetchone()
 
         if blocked:
             flash("A friend request cannot be sent.")
             return redirect(url_for("add_friends"))
 
-        existing = db.execute(
-            """
-            SELECT id, sender_id, receiver_id, status
+        existing = db.execute("""
+            SELECT id, status
             FROM friend_requests
             WHERE
                 (sender_id = ? AND receiver_id = ?)
                 OR
                 (sender_id = ? AND receiver_id = ?)
             LIMIT 1
-            """,
-            (current_id, target_id, target_id, current_id)
-        ).fetchone()
+        """, (
+            current_id, target_id, target_id, current_id
+        )).fetchone()
 
-        if existing:
+        if existing and existing["status"] == "pending":
+            flash("A friend request is already pending.")
 
-            if existing["status"] == "pending":
-                flash("A friend request is already pending.")
-
-            else:
+        else:
+            if existing:
                 db.execute(
                     "DELETE FROM friend_requests WHERE id = ?",
                     (existing["id"],)
                 )
 
-                db.execute(
-                    """
-                    INSERT INTO friend_requests
-                    (sender_id, receiver_id, status)
-                    VALUES (?, ?, 'pending')
-                    """,
-                    (current_id, target_id)
-                )
-
-                db.commit()
-                flash("Friend request sent!")
-
-        else:
-            db.execute(
-                """
+            db.execute("""
                 INSERT INTO friend_requests
                 (sender_id, receiver_id, status)
                 VALUES (?, ?, 'pending')
-                """,
-                (current_id, target_id)
-            )
+            """, (current_id, target_id))
 
             db.commit()
             flash("Friend request sent!")
@@ -1280,29 +1304,27 @@ def send_friend_request(target_id):
 
 @app.route("/friend-requests")
 def friend_requests():
-
     if not logged_in():
         return redirect(url_for("login"))
 
     db = get_db()
 
     try:
-        requests_list = db.execute(
-            """
+        requests_list = db.execute("""
             SELECT
                 fr.id,
                 fr.created_at,
                 u.id AS sender_id,
                 u.username,
-                u.uid
+                u.uid,
+                u.display_name,
+                u.profile_picture
             FROM friend_requests fr
             JOIN users u ON u.id = fr.sender_id
             WHERE fr.receiver_id = ?
             AND fr.status = 'pending'
             ORDER BY fr.id DESC
-            """,
-            (session["user_id"],)
-        ).fetchall()
+        """, (session["user_id"],)).fetchall()
 
     finally:
         db.close()
@@ -1319,7 +1341,6 @@ def friend_requests():
 
 @app.route("/friend-request/<int:request_id>/accept", methods=["POST"])
 def accept_friend_request(request_id):
-
     if not logged_in():
         return redirect(url_for("login"))
 
@@ -1327,16 +1348,13 @@ def accept_friend_request(request_id):
     db = get_db()
 
     try:
-        friend_request = db.execute(
-            """
+        friend_request = db.execute("""
             SELECT *
             FROM friend_requests
             WHERE id = ?
             AND receiver_id = ?
             AND status = 'pending'
-            """,
-            (request_id, current_id)
-        ).fetchone()
+        """, (request_id, current_id)).fetchone()
 
         if not friend_request:
             flash("Friend request not found.")
@@ -1344,17 +1362,16 @@ def accept_friend_request(request_id):
 
         sender_id = friend_request["sender_id"]
 
-        blocked = db.execute(
-            """
+        blocked = db.execute("""
             SELECT id FROM blocked_users
             WHERE
                 (blocker_id = ? AND blocked_id = ?)
                 OR
                 (blocker_id = ? AND blocked_id = ?)
             LIMIT 1
-            """,
-            (current_id, sender_id, sender_id, current_id)
-        ).fetchone()
+        """, (
+            current_id, sender_id, sender_id, current_id
+        )).fetchone()
 
         if blocked:
             db.execute(
@@ -1368,28 +1385,23 @@ def accept_friend_request(request_id):
         low_id = min(current_id, sender_id)
         high_id = max(current_id, sender_id)
 
-        db.execute(
-            """
+        db.execute("""
             INSERT OR IGNORE INTO friends (user1_id, user2_id)
             VALUES (?, ?)
-            """,
-            (low_id, high_id)
-        )
+        """, (low_id, high_id))
 
-        db.execute(
-            "UPDATE friend_requests SET status = 'accepted' WHERE id = ?",
-            (request_id,)
-        )
+        db.execute("""
+            UPDATE friend_requests
+            SET status = 'accepted'
+            WHERE id = ?
+        """, (request_id,))
 
-        db.execute(
-            """
+        db.execute("""
             DELETE FROM friend_requests
             WHERE sender_id = ?
             AND receiver_id = ?
             AND status = 'pending'
-            """,
-            (current_id, sender_id)
-        )
+        """, (current_id, sender_id))
 
         db.commit()
         flash("Friend request accepted!")
@@ -1411,22 +1423,18 @@ def accept_friend_request(request_id):
 
 @app.route("/friend-request/<int:request_id>/reject", methods=["POST"])
 def reject_friend_request(request_id):
-
     if not logged_in():
         return redirect(url_for("login"))
 
     db = get_db()
 
     try:
-        db.execute(
-            """
+        db.execute("""
             DELETE FROM friend_requests
             WHERE id = ?
             AND receiver_id = ?
             AND status = 'pending'
-            """,
-            (request_id, session["user_id"])
-        )
+        """, (request_id, session["user_id"]))
 
         db.commit()
         flash("Friend request rejected.")
@@ -1448,7 +1456,6 @@ def reject_friend_request(request_id):
 
 @app.route("/remove-friend/<int:friend_id>", methods=["POST"])
 def remove_friend(friend_id):
-
     if not logged_in():
         return redirect(url_for("login"))
 
@@ -1459,17 +1466,13 @@ def remove_friend(friend_id):
 
     low_id = min(current_id, friend_id)
     high_id = max(current_id, friend_id)
-
     db = get_db()
 
     try:
-        db.execute(
-            """
+        db.execute("""
             DELETE FROM friends
             WHERE user1_id = ? AND user2_id = ?
-            """,
-            (low_id, high_id)
-        )
+        """, (low_id, high_id))
 
         db.commit()
         flash("Friend removed.")
@@ -1491,7 +1494,6 @@ def remove_friend(friend_id):
 
 @app.route("/block-user/<int:target_id>", methods=["POST"])
 def block_user(target_id):
-
     if not logged_in():
         return redirect(url_for("login"))
 
@@ -1503,36 +1505,27 @@ def block_user(target_id):
     db = get_db()
 
     try:
-        db.execute(
-            """
+        db.execute("""
             INSERT OR IGNORE INTO blocked_users
             (blocker_id, blocked_id)
             VALUES (?, ?)
-            """,
-            (current_id, target_id)
-        )
+        """, (current_id, target_id))
 
         low_id = min(current_id, target_id)
         high_id = max(current_id, target_id)
 
-        db.execute(
-            """
+        db.execute("""
             DELETE FROM friends
             WHERE user1_id = ? AND user2_id = ?
-            """,
-            (low_id, high_id)
-        )
+        """, (low_id, high_id))
 
-        db.execute(
-            """
+        db.execute("""
             DELETE FROM friend_requests
             WHERE
                 (sender_id = ? AND receiver_id = ?)
                 OR
                 (sender_id = ? AND receiver_id = ?)
-            """,
-            (current_id, target_id, target_id, current_id)
-        )
+        """, (current_id, target_id, target_id, current_id))
 
         db.commit()
         flash("User blocked.")
@@ -1554,14 +1547,12 @@ def block_user(target_id):
 
 @app.route("/chat")
 def chat():
-
     if not logged_in():
         return redirect(url_for("login"))
 
     current_id = session["user_id"]
-
-    recipient_username = request.args.get("with", "").strip()
     recipient_id = request.args.get("user_id", type=int)
+    recipient_username = request.args.get("with", "").strip()
 
     db = get_db()
 
@@ -1571,25 +1562,43 @@ def chat():
         messages = []
 
         if recipient_id:
-            recipient = db.execute(
-                """
-                SELECT id, username
+            recipient = db.execute("""
+                SELECT id, username, uid, display_name, profile_picture
                 FROM users
                 WHERE id = ? AND id != ?
-                """,
-                (recipient_id, current_id)
-            ).fetchone()
+            """, (recipient_id, current_id)).fetchone()
 
         elif recipient_username:
-            recipient = db.execute(
-                """
-                SELECT id, username
-                FROM users
-                WHERE username = ? COLLATE NOCASE
-                AND id != ?
-                """,
-                (recipient_username, current_id)
-            ).fetchone()
+            # Legacy username links are accepted only if one matching
+            # accepted friend exists.
+            matches = db.execute("""
+                SELECT u.id, u.username, u.uid,
+                       u.display_name, u.profile_picture
+                FROM users u
+                JOIN friends f
+                  ON (
+                    (f.user1_id = ? AND f.user2_id = u.id)
+                    OR
+                    (f.user2_id = ? AND f.user1_id = u.id)
+                  )
+                WHERE u.username = ? COLLATE NOCASE
+                AND u.id != ?
+                AND NOT EXISTS (
+                    SELECT 1 FROM blocked_users b
+                    WHERE
+                        (b.blocker_id = ? AND b.blocked_id = u.id)
+                        OR
+                        (b.blocker_id = u.id AND b.blocked_id = ?)
+                )
+                LIMIT 2
+            """, (
+                current_id, current_id,
+                recipient_username, current_id,
+                current_id, current_id
+            )).fetchall()
+
+            if len(matches) == 1:
+                recipient = matches[0]
 
         if recipient and not are_friends(
             db, current_id, recipient["id"]
@@ -1597,22 +1606,20 @@ def chat():
             recipient = None
 
         if recipient:
-            messages = db.execute(
-                """
+            messages = db.execute("""
                 SELECT
                     m.*,
                     u.username AS sender_username,
+                    u.display_name AS sender_display_name,
                     a.id AS attachment_id,
 
                     CASE
-                        WHEN m.deleted_for_everyone = 1
-                        THEN NULL
+                        WHEN m.deleted_for_everyone = 1 THEN NULL
                         ELSE a.filename
                     END AS attachment_filename,
 
                     CASE
-                        WHEN m.deleted_for_everyone = 1
-                        THEN NULL
+                        WHEN m.deleted_for_everyone = 1 THEN NULL
                         ELSE a.media_type
                     END AS attachment_type,
 
@@ -1631,28 +1638,25 @@ def chat():
                 )
 
                 AND NOT EXISTS (
-                    SELECT 1
-                    FROM message_deletions d
+                    SELECT 1 FROM message_deletions d
                     WHERE d.message_id = m.id
                     AND d.user_id = ?
                 )
 
                 ORDER BY m.created_at, m.id
-                """,
-                (
-                    current_id,
-                    recipient["id"],
-                    recipient["id"],
-                    current_id,
-                    current_id
-                )
-            ).fetchall()
+            """, (
+                current_id,
+                recipient["id"],
+                recipient["id"],
+                current_id,
+                current_id
+            )).fetchall()
 
     finally:
         db.close()
 
     if (recipient_username or recipient_id) and not recipient:
-        flash("You can only chat with accepted friends.")
+        flash("You can only chat with accepted friends. Search by ChatUp ID if usernames are duplicated.")
         return redirect(url_for("home"))
 
     return render_template(
@@ -1670,33 +1674,33 @@ def chat():
 
 @app.route("/send-message", methods=["POST"])
 def send_message():
-
     if not logged_in():
         return redirect(url_for("login"))
 
+    recipient_id = request.form.get("recipient_id", type=int)
     recipient_username = request.form.get("recipient", "").strip()
     message = request.form.get("message", "").strip()
 
-    if not message or len(message) > 2000:
-        flash("Enter a message of up to 2000 characters.")
-        return chat_redirect(recipient_username)
-
-    recipient = get_private_recipient(recipient_username)
+    recipient = get_private_recipient(
+        user_id=recipient_id,
+        username=recipient_username if not recipient_id else None
+    )
 
     if not recipient:
-        flash("You can only message accepted friends.")
+        flash("Choose a valid accepted friend.")
         return redirect(url_for("home"))
+
+    if not message or len(message) > 2000:
+        flash("Enter a message of up to 2000 characters.")
+        return redirect(chat_url(recipient["id"]))
 
     db = get_db()
 
     try:
-        db.execute(
-            """
+        db.execute("""
             INSERT INTO messages (sender_id, receiver_id, message)
             VALUES (?, ?, ?)
-            """,
-            (session["user_id"], recipient["id"], message)
-        )
+        """, (session["user_id"], recipient["id"], message))
 
         db.commit()
 
@@ -1708,7 +1712,7 @@ def send_message():
     finally:
         db.close()
 
-    return chat_redirect(recipient_username)
+    return redirect(chat_url(recipient["id"]))
 
 
 # =====================================================
@@ -1717,22 +1721,25 @@ def send_message():
 
 @app.route("/send-media", methods=["POST"])
 def send_media():
-
     if not logged_in():
         return redirect(url_for("login"))
 
+    recipient_id = request.form.get("recipient_id", type=int)
     recipient_username = request.form.get("recipient", "").strip()
     message = request.form.get("message", "").strip()
 
-    if len(message) > 2000:
-        flash("Message is too long.")
-        return chat_redirect(recipient_username)
-
-    recipient = get_private_recipient(recipient_username)
+    recipient = get_private_recipient(
+        user_id=recipient_id,
+        username=recipient_username if not recipient_id else None
+    )
 
     if not recipient:
-        flash("You can only send files to accepted friends.")
+        flash("Choose a valid accepted friend.")
         return redirect(url_for("home"))
+
+    if len(message) > 2000:
+        flash("Message is too long.")
+        return redirect(chat_url(recipient["id"]))
 
     uploads = [
         ("picture", IMAGE_FOLDER, ALLOWED_IMAGE, "image"),
@@ -1753,7 +1760,7 @@ def send_media():
 
     if len(selected) != 1:
         flash("Choose one attachment at a time.")
-        return chat_redirect(recipient_username)
+        return redirect(chat_url(recipient["id"]))
 
     upload, folder, allowed, media_type = selected[0]
 
@@ -1766,27 +1773,26 @@ def send_media():
 
     if not filename:
         flash("Unsupported file type or empty file.")
-        return chat_redirect(recipient_username)
+        return redirect(chat_url(recipient["id"]))
 
     db = get_db()
 
     try:
-        cursor = db.execute(
-            """
+        cursor = db.execute("""
             INSERT INTO messages (sender_id, receiver_id, message)
             VALUES (?, ?, ?)
-            """,
-            (session["user_id"], recipient["id"], message)
-        )
+        """, (session["user_id"], recipient["id"], message))
 
-        db.execute(
-            """
+        db.execute("""
             INSERT INTO message_attachments
             (message_id, filename, media_type, view_once)
             VALUES (?, ?, ?, ?)
-            """,
-            (cursor.lastrowid, filename, media_type, int(view_once))
-        )
+        """, (
+            cursor.lastrowid,
+            filename,
+            media_type,
+            int(view_once)
+        ))
 
         db.commit()
         flash("Attachment sent!")
@@ -1794,14 +1800,13 @@ def send_media():
     except Exception:
         db.rollback()
         delete_upload(folder, filename)
-
         app.logger.exception("Attachment sending failed")
         flash("Could not send attachment.")
 
     finally:
         db.close()
 
-    return chat_redirect(recipient_username)
+    return redirect(chat_url(recipient["id"]))
 
 
 # =====================================================
@@ -1810,38 +1815,31 @@ def send_media():
 
 @app.route("/delete-message/<int:message_id>", methods=["POST"])
 def delete_message(message_id):
-
     if not logged_in():
         return redirect(url_for("login"))
 
     current_id = session["user_id"]
     action = request.form.get("action", "me")
-    recipient_username = request.form.get("recipient", "").strip()
+    recipient_id = request.form.get("recipient_id", type=int)
 
     if action not in ("me", "everyone"):
         flash("Invalid delete option.")
-        return chat_redirect(recipient_username)
+        return redirect(chat_url(recipient_id)) if recipient_id else redirect(url_for("home"))
 
     db = get_db()
 
     try:
-        message = db.execute(
-            """
+        message = db.execute("""
             SELECT id, sender_id, receiver_id
             FROM messages
             WHERE id = ?
-            """,
-            (message_id,)
-        ).fetchone()
+        """, (message_id,)).fetchone()
 
         if not message:
             flash("Message not found.")
-            return chat_redirect(recipient_username)
+            return redirect(chat_url(recipient_id)) if recipient_id else redirect(url_for("home"))
 
-        if current_id not in (
-            message["sender_id"],
-            message["receiver_id"]
-        ):
+        if current_id not in (message["sender_id"], message["receiver_id"]):
             flash("You cannot delete this message.")
             return redirect(url_for("home"))
 
@@ -1856,14 +1854,11 @@ def delete_message(message_id):
             return redirect(url_for("home"))
 
         if action == "me":
-            db.execute(
-                """
+            db.execute("""
                 INSERT OR IGNORE INTO message_deletions
                 (message_id, user_id)
                 VALUES (?, ?)
-                """,
-                (message_id, current_id)
-            )
+            """, (message_id, current_id))
 
             db.commit()
             flash("Message deleted for you.")
@@ -1871,20 +1866,19 @@ def delete_message(message_id):
         else:
             if current_id != message["sender_id"]:
                 flash("Only the sender can delete for everyone.")
-                return chat_redirect(recipient_username)
+                return redirect(chat_url(other_id))
 
-            db.execute(
-                """
+            db.execute("""
                 UPDATE messages
                 SET deleted_for_everyone = 1,
                     message = 'This message was deleted'
                 WHERE id = ?
-                """,
-                (message_id,)
-            )
+            """, (message_id,))
 
             db.commit()
             flash("Message deleted for everyone.")
+
+        return redirect(chat_url(other_id))
 
     except Exception:
         db.rollback()
@@ -1894,7 +1888,7 @@ def delete_message(message_id):
     finally:
         db.close()
 
-    return chat_redirect(recipient_username)
+    return redirect(chat_url(recipient_id)) if recipient_id else redirect(url_for("home"))
 
 
 # =====================================================
@@ -1903,7 +1897,6 @@ def delete_message(message_id):
 
 @app.route("/uploads/<media_type>/<filename>")
 def view_upload(media_type, filename):
-
     if not logged_in():
         return redirect(url_for("login"))
 
@@ -1922,65 +1915,42 @@ def view_upload(media_type, filename):
     db = get_db()
 
     try:
-        attachment = db.execute(
-            """
-            SELECT a.id
+        attachment = db.execute("""
+            SELECT a.id, m.sender_id, m.receiver_id
             FROM message_attachments a
             JOIN messages m ON m.id = a.message_id
-
             WHERE a.filename = ?
             AND a.media_type = ?
             AND COALESCE(a.view_once, 0) = 0
             AND COALESCE(m.deleted_for_everyone, 0) = 0
-
             AND (
                 (m.sender_id = ? AND m.receiver_id = ?)
                 OR
                 (m.sender_id = ? AND m.receiver_id = ?)
             )
-
             AND NOT EXISTS (
-                SELECT 1
-                FROM message_deletions d
+                SELECT 1 FROM message_deletions d
                 WHERE d.message_id = m.id
                 AND d.user_id = ?
             )
-            """,
-            (
-                filename,
-                expected_type,
-                current_id,
-                current_id,
-                current_id,
-                current_id,
-                current_id
-            )
-        ).fetchone()
+        """, (
+            filename, expected_type,
+            current_id, current_id,
+            current_id, current_id,
+            current_id
+        )).fetchone()
 
         if not attachment:
-            return "Not found", 404
-
-        message = db.execute(
-            """
-            SELECT sender_id, receiver_id
-            FROM messages m
-            JOIN message_attachments a ON a.message_id = m.id
-            WHERE a.id = ?
-            """,
-            (attachment["id"],)
-        ).fetchone()
-
-        if not message:
-            return "Not found", 404
+            abort(404)
 
         other_id = (
-            message["receiver_id"]
-            if current_id == message["sender_id"]
-            else message["sender_id"]
+            attachment["receiver_id"]
+            if current_id == attachment["sender_id"]
+            else attachment["sender_id"]
         )
 
         if not are_friends(db, current_id, other_id):
-            return "Not found", 404
+            abort(404)
 
     finally:
         db.close()
@@ -1998,7 +1968,6 @@ def view_upload(media_type, filename):
 
 @app.route("/view-once/<int:attachment_id>")
 def view_once_media(attachment_id):
-
     if not logged_in():
         return redirect(url_for("login"))
 
@@ -2008,8 +1977,7 @@ def view_once_media(attachment_id):
     try:
         db.execute("BEGIN IMMEDIATE")
 
-        attachment = db.execute(
-            """
+        attachment = db.execute("""
             SELECT
                 a.id,
                 a.filename,
@@ -2018,15 +1986,12 @@ def view_once_media(attachment_id):
                 a.viewed_at,
                 m.sender_id,
                 m.receiver_id,
-                m.deleted_for_everyone
-
+                m.deleted_for_everyone,
+                m.id AS message_id
             FROM message_attachments a
             JOIN messages m ON m.id = a.message_id
-
             WHERE a.id = ?
-            """,
-            (attachment_id,)
-        ).fetchone()
+        """, (attachment_id,)).fetchone()
 
         if not attachment:
             db.rollback()
@@ -2052,19 +2017,10 @@ def view_once_media(attachment_id):
             db.rollback()
             return "This message was deleted.", 404
 
-        deleted_for_user = db.execute(
-            """
-            SELECT id
-            FROM message_deletions
-            WHERE message_id = (
-                SELECT message_id
-                FROM message_attachments
-                WHERE id = ?
-            )
-            AND user_id = ?
-            """,
-            (attachment_id, current_id)
-        ).fetchone()
+        deleted_for_user = db.execute("""
+            SELECT id FROM message_deletions
+            WHERE message_id = ? AND user_id = ?
+        """, (attachment["message_id"], current_id)).fetchone()
 
         if deleted_for_user:
             db.rollback()
@@ -2086,16 +2042,13 @@ def view_once_media(attachment_id):
             db.rollback()
             return "Media file not found.", 404
 
-        update = db.execute(
-            """
+        update = db.execute("""
             UPDATE message_attachments
             SET viewed_at = CURRENT_TIMESTAMP
             WHERE id = ?
             AND view_once = 1
             AND viewed_at IS NULL
-            """,
-            (attachment_id,)
-        )
+        """, (attachment_id,))
 
         if update.rowcount != 1:
             db.rollback()
@@ -2121,7 +2074,6 @@ def view_once_media(attachment_id):
 
 @app.route("/status")
 def status():
-
     if not logged_in():
         return redirect(url_for("login"))
 
@@ -2129,35 +2081,29 @@ def status():
     current_id = session["user_id"]
 
     try:
-        expired = db.execute(
-            """
+        expired = db.execute("""
             SELECT filename
             FROM statuses
             WHERE datetime(expires_at) <= datetime('now')
             AND filename IS NOT NULL
-            """
-        ).fetchall()
+        """).fetchall()
 
-        db.execute(
-            """
+        db.execute("""
             DELETE FROM statuses
             WHERE datetime(expires_at) <= datetime('now')
-            """
-        )
+        """)
 
         db.commit()
 
         for item in expired:
             delete_upload(STATUS_FOLDER, item["filename"])
 
-        statuses = db.execute(
-            """
-            SELECT statuses.*, users.username
+        statuses = db.execute("""
+            SELECT statuses.*, users.username,
+                   users.display_name, users.profile_picture
             FROM statuses
             JOIN users ON users.id = statuses.user_id
-
             WHERE datetime(statuses.expires_at) > datetime('now')
-
             AND (
                 statuses.user_id = ?
                 OR statuses.user_id IN (
@@ -2169,27 +2115,19 @@ def status():
                     WHERE user1_id = ? OR user2_id = ?
                 )
             )
-
             AND NOT EXISTS (
-                SELECT 1
-                FROM blocked_users b
+                SELECT 1 FROM blocked_users b
                 WHERE
                     (b.blocker_id = ? AND b.blocked_id = statuses.user_id)
                     OR
                     (b.blocker_id = statuses.user_id AND b.blocked_id = ?)
             )
-
             ORDER BY statuses.created_at DESC
-            """,
-            (
-                current_id,
-                current_id,
-                current_id,
-                current_id,
-                current_id,
-                current_id
-            )
-        ).fetchall()
+        """, (
+            current_id, current_id,
+            current_id, current_id,
+            current_id, current_id
+        )).fetchall()
 
     finally:
         db.close()
@@ -2207,7 +2145,6 @@ def status():
 
 @app.route("/create-status", methods=["POST"])
 def create_status():
-
     if not logged_in():
         return redirect(url_for("login"))
 
@@ -2224,7 +2161,6 @@ def create_status():
     media_type = "text"
 
     if has_file:
-
         extension = os.path.splitext(
             secure_filename(upload.filename)
         )[1].lower().lstrip(".")
@@ -2232,11 +2168,9 @@ def create_status():
         if extension in ALLOWED_IMAGE:
             media_type = "image"
             allowed = ALLOWED_IMAGE
-
         elif extension in ALLOWED_VIDEO:
             media_type = "video"
             allowed = ALLOWED_VIDEO
-
         else:
             flash("Choose a supported photo or video.")
             return redirect(url_for("status"))
@@ -2254,14 +2188,16 @@ def create_status():
     db = get_db()
 
     try:
-        db.execute(
-            """
+        db.execute("""
             INSERT INTO statuses
             (user_id, filename, text_content, media_type, expires_at)
             VALUES (?, ?, ?, ?, datetime('now', '+24 hours'))
-            """,
-            (session["user_id"], filename, text_content, media_type)
-        )
+        """, (
+            session["user_id"],
+            filename,
+            text_content,
+            media_type
+        ))
 
         db.commit()
         flash("Your status has been shared!")
@@ -2269,7 +2205,6 @@ def create_status():
     except Exception:
         db.rollback()
         delete_upload(STATUS_FOLDER, filename)
-
         app.logger.exception("Status creation failed")
         flash("Could not create your status.")
 
@@ -2285,7 +2220,6 @@ def create_status():
 
 @app.route("/status-uploads/<filename>")
 def status_upload(filename):
-
     if not logged_in():
         return redirect(url_for("login"))
 
@@ -2293,8 +2227,7 @@ def status_upload(filename):
     db = get_db()
 
     try:
-        status_file = db.execute(
-            """
+        status_file = db.execute("""
             SELECT id, user_id
             FROM statuses
             WHERE filename = ?
@@ -2310,15 +2243,22 @@ def status_upload(filename):
                     WHERE user1_id = ? OR user2_id = ?
                 )
             )
-            """,
-            (
-                filename,
-                current_id,
-                current_id,
-                current_id,
-                current_id
+            AND NOT EXISTS (
+                SELECT 1 FROM blocked_users b
+                WHERE
+                    (b.blocker_id = ? AND b.blocked_id = statuses.user_id)
+                    OR
+                    (b.blocker_id = statuses.user_id AND b.blocked_id = ?)
             )
-        ).fetchone()
+        """, (
+            filename,
+            current_id,
+            current_id,
+            current_id,
+            current_id,
+            current_id,
+            current_id
+        )).fetchone()
 
         if not status_file:
             return "Status not found or unavailable.", 404
@@ -2339,7 +2279,6 @@ def status_upload(filename):
 
 @app.route("/call/select")
 def call_select():
-
     if not logged_in():
         return redirect(url_for("login"))
 
@@ -2373,7 +2312,6 @@ def call_select():
 
 @app.route("/calls")
 def calls():
-
     if not logged_in():
         return redirect(url_for("login"))
 
@@ -2384,46 +2322,34 @@ def calls():
         expire_ringing_calls(db)
         db.commit()
 
-        call_history = db.execute(
-            """
+        call_history = db.execute("""
             SELECT
                 c.*,
 
                 CASE
-                    WHEN c.caller_id = ?
-                    THEN receiver.username
+                    WHEN c.caller_id = ? THEN receiver.username
                     ELSE caller.username
                 END AS other_username,
 
                 CASE
-                    WHEN c.caller_id = ?
-                    THEN receiver.username
+                    WHEN c.caller_id = ? THEN receiver.username
                     ELSE caller.username
                 END AS username,
 
                 CASE
-                    WHEN c.caller_id = ?
-                    THEN 'outgoing'
+                    WHEN c.caller_id = ? THEN 'outgoing'
                     ELSE 'incoming'
                 END AS direction
 
             FROM calls c
-
             JOIN users caller ON caller.id = c.caller_id
             JOIN users receiver ON receiver.id = c.receiver_id
-
             WHERE c.caller_id = ? OR c.receiver_id = ?
-
             ORDER BY c.id DESC
-            """,
-            (
-                current_id,
-                current_id,
-                current_id,
-                current_id,
-                current_id
-            )
-        ).fetchall()
+        """, (
+            current_id, current_id, current_id,
+            current_id, current_id
+        )).fetchall()
 
     finally:
         db.close()
@@ -2441,7 +2367,6 @@ def calls():
 
 @app.route("/privacy", methods=["GET", "POST"])
 def privacy():
-
     if not logged_in():
         return redirect(url_for("login"))
 
@@ -2449,32 +2374,25 @@ def privacy():
 
     try:
         if request.method == "POST":
-
             enabled = (
                 1 if request.form.get("phone_search_enabled") == "1"
                 else 0
             )
 
-            db.execute(
-                """
+            db.execute("""
                 UPDATE users
                 SET phone_search_enabled = ?
                 WHERE id = ?
-                """,
-                (enabled, session["user_id"])
-            )
+            """, (enabled, session["user_id"]))
 
             db.commit()
             flash("Privacy settings saved.")
 
-        user = db.execute(
-            """
+        user = db.execute("""
             SELECT phone_search_enabled
             FROM users
             WHERE id = ?
-            """,
-            (session["user_id"],)
-        ).fetchone()
+        """, (session["user_id"],)).fetchone()
 
     finally:
         db.close()
@@ -2488,7 +2406,6 @@ def privacy():
 
 @app.route("/logout", methods=["POST"])
 def logout():
-
     session.clear()
     return redirect(url_for("home"))
 
@@ -2499,7 +2416,6 @@ def logout():
 
 @app.errorhandler(413)
 def too_large(error):
-
     flash("File is too large. Maximum upload size is 50 MB.")
 
     if logged_in():
@@ -2513,7 +2429,6 @@ def too_large(error):
 # =====================================================
 
 if __name__ == "__main__":
-
     socketio.run(
         app,
         host="0.0.0.0",
