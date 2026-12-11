@@ -1778,10 +1778,8 @@ def delete_message(message_id):
 
     return (
         redirect(chat_url(recipient_id))
-        if recipient_id else redirect(url_for("home"))
-    )
-
-
+        if recipient_id else 
+        
 # =====================================================
 # VIEW / DOWNLOAD NORMAL CHAT FILES
 # =====================================================
@@ -1807,7 +1805,12 @@ def view_upload(media_type, filename):
 
     try:
         attachment = db.execute("""
-            SELECT a.id, m.sender_id, m.receiver_id
+            SELECT
+                a.id,
+                a.filename,
+                a.media_type,
+                m.sender_id,
+                m.receiver_id
             FROM message_attachments a
             JOIN messages m ON m.id = a.message_id
             WHERE a.filename = ?
@@ -1835,6 +1838,11 @@ def view_upload(media_type, filename):
         )).fetchone()
 
         if not attachment:
+            app.logger.warning(
+                "Attachment record not found or access denied: "
+                "user=%s type=%s filename=%s",
+                current_id, expected_type, filename
+            )
             abort(404)
 
         other_id = (
@@ -1846,14 +1854,232 @@ def view_upload(media_type, filename):
         if is_blocked(db, current_id, other_id):
             abort(404)
 
+        file_path = os.path.join(folder, attachment["filename"])
+
+        if not os.path.isfile(file_path):
+            app.logger.error(
+                "Attachment file missing: %s",
+                file_path
+            )
+            abort(404)
+
+    except Exception:
+        app.logger.exception("Attachment viewing failed")
+        raise
+
     finally:
         db.close()
 
-    return send_from_directory(
+    response = send_from_directory(
         folder,
         filename,
         as_attachment=(expected_type == "document")
     )
+
+    response.headers["Cache-Control"] = "private, no-store"
+
+    return response
+
+# =====================================================
+# VIEW / DOWNLOAD NORMAL CHAT FILES
+# =====================================================
+
+@app.route("/uploads/<media_type>/<filename>")
+def view_upload(media_type, filename):
+    if not logged_in():
+        return redirect(url_for("login"))
+
+    folders = {
+        "images": (IMAGE_FOLDER, "image"),
+        "voices": (VOICE_FOLDER, "audio"),
+        "documents": (DOCUMENT_FOLDER, "document"),
+        "videos": (VIDEO_FOLDER, "video")
+    }
+
+    if media_type not in folders:
+        abort(404)
+
+    folder, expected_type = folders[media_type]
+    current_id = session["user_id"]
+    db = get_db()
+
+    try:
+        attachment = db.execute("""
+            SELECT
+                a.id,
+                a.filename,
+                a.media_type,
+                m.sender_id,
+                m.receiver_id
+            FROM message_attachments a
+            JOIN messages m ON m.id = a.message_id
+            WHERE a.filename = ?
+            AND a.media_type = ?
+            AND COALESCE(a.view_once, 0) = 0
+            AND COALESCE(m.deleted_for_everyone, 0) = 0
+            AND (
+                (m.sender_id = ? AND m.receiver_id = ?)
+                OR
+                (m.sender_id = ? AND m.receiver_id = ?)
+            )
+            AND NOT EXISTS (
+                SELECT 1 FROM message_deletions d
+                WHERE d.message_id = m.id
+                AND d.user_id = ?
+            )
+        """, (
+            filename,
+            expected_type,
+            current_id,
+            current_id,
+            current_id,
+            current_id,
+            current_id
+        )).fetchone()
+
+        if not attachment:
+            app.logger.warning(
+                "Attachment record not found or access denied: "
+                "user=%s type=%s filename=%s",
+                current_id, expected_type, filename
+            )
+            abort(404)
+
+        other_id = (
+            attachment["receiver_id"]
+            if current_id == attachment["sender_id"]
+            else attachment["sender_id"]
+        )
+
+        if is_blocked(db, current_id, other_id):
+            abort(404)
+
+        file_path = os.path.join(folder, attachment["filename"])
+
+        if not os.path.isfile(file_path):
+            app.logger.error(
+                "Attachment file missing: %s",
+                file_path
+            )
+            abort(404)
+
+    except Exception:
+        app.logger.exception("Attachment viewing failed")
+        raise
+
+    finally:
+        db.close()
+
+    response = send_from_directory(
+        folder,
+        filename,
+        as_attachment=(expected_type == "document")
+    )
+
+    response.headers["Cache-Control"] = "private, no-store"
+
+    return response
+
+# =====================================================
+# VIEW / DOWNLOAD NORMAL CHAT FILES
+# =====================================================
+
+@app.route("/uploads/<media_type>/<filename>")
+def view_upload(media_type, filename):
+    if not logged_in():
+        return redirect(url_for("login"))
+
+    folders = {
+        "images": (IMAGE_FOLDER, "image"),
+        "voices": (VOICE_FOLDER, "audio"),
+        "documents": (DOCUMENT_FOLDER, "document"),
+        "videos": (VIDEO_FOLDER, "video")
+    }
+
+    if media_type not in folders:
+        abort(404)
+
+    folder, expected_type = folders[media_type]
+    current_id = session["user_id"]
+    db = get_db()
+
+    try:
+        attachment = db.execute("""
+            SELECT
+                a.id,
+                a.filename,
+                a.media_type,
+                m.sender_id,
+                m.receiver_id
+            FROM message_attachments a
+            JOIN messages m ON m.id = a.message_id
+            WHERE a.filename = ?
+            AND a.media_type = ?
+            AND COALESCE(a.view_once, 0) = 0
+            AND COALESCE(m.deleted_for_everyone, 0) = 0
+            AND (
+                (m.sender_id = ? AND m.receiver_id = ?)
+                OR
+                (m.sender_id = ? AND m.receiver_id = ?)
+            )
+            AND NOT EXISTS (
+                SELECT 1 FROM message_deletions d
+                WHERE d.message_id = m.id
+                AND d.user_id = ?
+            )
+        """, (
+            filename,
+            expected_type,
+            current_id,
+            current_id,
+            current_id,
+            current_id,
+            current_id
+        )).fetchone()
+
+        if not attachment:
+            app.logger.warning(
+                "Attachment record not found or access denied: "
+                "user=%s type=%s filename=%s",
+                current_id, expected_type, filename
+            )
+            abort(404)
+
+        other_id = (
+            attachment["receiver_id"]
+            if current_id == attachment["sender_id"]
+            else attachment["sender_id"]
+        )
+
+        if is_blocked(db, current_id, other_id):
+            abort(404)
+
+        file_path = os.path.join(folder, attachment["filename"])
+
+        if not os.path.isfile(file_path):
+            app.logger.error(
+                "Attachment file missing: %s",
+                file_path
+            )
+            abort(404)
+
+    except Exception:
+        app.logger.exception("Attachment viewing failed")
+        raise
+
+    finally:
+        db.close()
+
+    response = send_from_directory(
+        folder,
+        filename,
+        as_attachment=(expected_type == "document")
+    )
+
+    response.headers["Cache-Control"] = "private, no-store"
+
+    return response
+
 
 
 # =====================================================
