@@ -1320,7 +1320,7 @@ def friend_requests():
     if not logged_in():
         return redirect(url_for("login"))
 
-    return redirect(url_for("add_friends))
+    return redirect(url_for("add_friends"))
 
 
 @app.route(
