@@ -6,6 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ChatUp Messages</title>
 
+{% set chat_wallpaper = settings.get('wallpaper_filename') if settings else none %}
+
 <style>
 *{box-sizing:border-box}
 :root{
@@ -213,10 +215,10 @@ body.wallpaper-default .messages{background-color:#0b141a}
     </div>
 </div>
 
-<div class="messages{% if wallpaper_url|default('') %} has-custom-wallpaper{% endif %}"
+<div class="messages{% if chat_wallpaper %} has-custom-wallpaper{% endif %}"
      id="messages"
-     {% if wallpaper_url|default('') %}
-     style="background-image:linear-gradient(#07111766,#07111766),url('{{ wallpaper_url }}')"
+     {% if chat_wallpaper %}
+     style="background-image:linear-gradient(#07111766,#07111766),url('{{ url_for('settings.wallpaper_file', filename=chat_wallpaper) }}')"
      {% endif %}>
     <div class="date-divider"><span>Messages</span></div>
     {% for msg in messages %}
@@ -430,7 +432,10 @@ document.querySelectorAll('form[method="POST"]').forEach(function(form){
 // RECIPIENT DETAILS
 const recipientId = {{ (recipient["id"] if recipient else none)|tojson }};
 const recipientName = {{ (recipient["username"] if recipient else "")|tojson }};
-const enterToSend = {{ enter_to_send|default(false)|tojson }};
+
+// Read the saved Enter-to-send preference from app.py
+const enterToSend = {{ (settings.get('enter_to_send', false) if settings else false)|tojson }};
+
 const messagesBox=document.getElementById("messages");
 if(messagesBox)messagesBox.scrollTop=messagesBox.scrollHeight;
 
