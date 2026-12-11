@@ -8,6 +8,7 @@
 
 <style>
 *{box-sizing:border-box}
+
 :root{
     --bg:#03130b;
     --panel:#092719;
@@ -15,6 +16,7 @@
     --muted:#a8c5b3;
     --border:#174b30;
 }
+
 body{
     margin:0;
     padding-bottom:115px;
@@ -22,6 +24,7 @@ body{
     color:white;
     font-family:Arial,sans-serif;
 }
+
 header{
     position:sticky;
     top:0;
@@ -33,21 +36,35 @@ header{
     background:linear-gradient(135deg,#052b15,#03130b);
     border-bottom:1px solid var(--border);
 }
+
 header a{
     color:var(--green);
     text-decoration:none;
     font-size:27px;
 }
-header h2{margin:0;font-size:19px}
-.container{max-width:550px;margin:auto;padding:18px}
+
+header h2{
+    margin:0;
+    font-size:19px;
+}
+
+.container{
+    max-width:550px;
+    margin:auto;
+    padding:18px;
+}
+
 .profile-top{
     text-align:center;
     padding:25px 15px;
-    background:radial-gradient(circle at top,#00e67622,transparent 65%),linear-gradient(135deg,#0b3820,#061b10);
+    background:
+        radial-gradient(circle at top,#00e67622,transparent 65%),
+        linear-gradient(135deg,#0b3820,#061b10);
     border:1px solid #17633b;
     border-radius:18px;
     margin-bottom:22px;
 }
+
 .avatar{
     width:105px;
     height:105px;
@@ -62,9 +79,23 @@ header h2{margin:0;font-size:19px}
     color:var(--green);
     overflow:hidden;
 }
-.avatar img{width:100%;height:100%;object-fit:cover}
-.profile-top h3{margin:8px 0 5px}
-.profile-top p{margin:0;color:var(--muted);font-size:13px}
+
+.avatar img{
+    width:100%;
+    height:100%;
+    object-fit:cover;
+}
+
+.profile-top h3{
+    margin:8px 0 5px;
+}
+
+.profile-top p{
+    margin:0;
+    color:var(--muted);
+    font-size:13px;
+}
+
 .section{
     background:var(--panel);
     border:1px solid var(--border);
@@ -72,11 +103,30 @@ header h2{margin:0;font-size:19px}
     padding:18px;
     margin-bottom:16px;
 }
-.section h3{margin:0 0 18px;color:var(--green);font-size:15px}
-.field{margin-bottom:17px}
-.field:last-child{margin-bottom:0}
-.field label{display:block;margin-bottom:8px;font-size:13px;font-weight:bold}
-.field input,.field textarea{
+
+.section h3{
+    margin:0 0 18px;
+    color:var(--green);
+    font-size:15px;
+}
+
+.field{
+    margin-bottom:17px;
+}
+
+.field:last-child{
+    margin-bottom:0;
+}
+
+.field label{
+    display:block;
+    margin-bottom:8px;
+    font-size:13px;
+    font-weight:bold;
+}
+
+.field input,
+.field textarea{
     width:100%;
     padding:13px;
     background:#031b0e;
@@ -87,11 +137,40 @@ header h2{margin:0;font-size:19px}
     font-size:14px;
     font-family:Arial,sans-serif;
 }
-.field input:focus,.field textarea:focus{border-color:var(--green)}
-.field textarea{min-height:100px;resize:vertical}
-.field input[readonly]{color:#91ae9c;background:#071c11}
-.hint{color:#91ae9c;font-size:11px;margin-top:7px;line-height:1.5}
-.file-input{padding:10px!important}
+
+.field input:focus,
+.field textarea:focus{
+    border-color:var(--green);
+}
+
+.field textarea{
+    min-height:100px;
+    resize:vertical;
+}
+
+.field input[readonly]{
+    color:#91ae9c;
+    background:#071c11;
+}
+
+.hint{
+    color:#91ae9c;
+    font-size:11px;
+    margin-top:7px;
+    line-height:1.5;
+}
+
+.file-input{
+    padding:10px!important;
+}
+
+.bio-counter{
+    text-align:right;
+    color:#91ae9c;
+    font-size:11px;
+    margin-top:6px;
+}
+
 .save-btn{
     width:100%;
     padding:15px;
@@ -103,6 +182,11 @@ header h2{margin:0;font-size:19px}
     font-size:15px;
     cursor:pointer;
 }
+
+.save-btn:active{
+    transform:scale(.99);
+}
+
 .flash{
     background:#173d27;
     border:1px solid #286b43;
@@ -111,13 +195,18 @@ header h2{margin:0;font-size:19px}
     margin-bottom:15px;
     font-size:13px;
 }
+
+@media(max-width:400px){
+    .container{padding:13px}
+    .section{padding:15px}
+}
 </style>
 </head>
 
 <body>
 
 <header>
-    <a href="{{ url_for('privacy') }}">‹</a>
+    <a href="{{ url_for('home') }}">‹</a>
     <h2>Edit Profile</h2>
 </header>
 
@@ -130,86 +219,192 @@ header h2{margin:0;font-size:19px}
     {% endwith %}
 
     <div class="profile-top">
-        <div class="avatar">
+
+        <div class="avatar" id="avatarPreview">
             {% if user and user['profile_picture'] %}
                 <img
                     src="{{ url_for('profile_picture', filename=user['profile_picture']) }}"
                     alt="Profile picture"
+                    id="profileImage"
                 >
             {% else %}
-                {{ (user['display_name'] or user['username'] or '?')[:1]|upper }}
+                <span id="avatarInitial">
+                    {{ (user['display_name'] or user['username'] or '?')[:1]|upper }}
+                </span>
             {% endif %}
         </div>
 
-        <h3>{{ user['display_name'] or user['username'] }}</h3>
+        <h3 id="namePreview">
+            {{ user['display_name'] or user['username'] }}
+        </h3>
+
         <p>Your ChatUp profile</p>
+
     </div>
 
-    <form method="POST"
-          action="{{ url_for('profile') }}"
-          enctype="multipart/form-data">
+    <form
+        method="POST"
+        action="{{ url_for('profile') }}"
+        enctype="multipart/form-data"
+    >
 
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input
+            type="hidden"
+            name="csrf_token"
+            value="{{ csrf_token() }}"
+        >
 
         <section class="section">
+
             <h3>Profile Information</h3>
 
             <div class="field">
+
                 <label for="profile_picture">Profile Picture</label>
-                <input class="file-input"
-                       type="file"
-                       id="profile_picture"
-                       name="profile_picture"
-                       accept="image/jpeg,image/png,image/webp">
-                <div class="hint">Choose a JPG, PNG or WEBP image.</div>
+
+                <input
+                    class="file-input"
+                    type="file"
+                    id="profile_picture"
+                    name="profile_picture"
+                    accept="image/jpeg,image/png,image/webp"
+                >
+
+                <div class="hint">
+                    Choose a JPG, PNG or WEBP image.
+                    Your preview will appear above.
+                </div>
+
             </div>
 
             <div class="field">
+
                 <label for="display_name">Display Name</label>
-                <input type="text"
-                       id="display_name"
-                       name="display_name"
-                       maxlength="50"
-                       value="{{ user['display_name'] or user['username'] }}"
-                       required>
+
+                <input
+                    type="text"
+                    id="display_name"
+                    name="display_name"
+                    maxlength="50"
+                    value="{{ user['display_name'] or user['username'] }}"
+                    required
+                >
+
             </div>
 
             <div class="field">
+
                 <label for="username">Username</label>
-                <input type="text"
-                       id="username"
-                       name="username"
-                       maxlength="30"
-                       value="{{ user['username'] }}"
-                       required>
-                <div class="hint">People can use your username to find you.</div>
+
+                <input
+                    type="text"
+                    id="username"
+                    name="username"
+                    maxlength="30"
+                    value="{{ user['username'] }}"
+                    required
+                >
+
+                <div class="hint">
+                    People can use your username to find you.
+                </div>
+
             </div>
 
             <div class="field">
+
                 <label for="uid">ChatUp ID</label>
-                <input type="text"
-                       id="uid"
-                       value="{{ user['uid'] }}"
-                       readonly>
-                <div class="hint">Your unique ChatUp ID cannot be changed.</div>
+
+                <input
+                    type="text"
+                    id="uid"
+                    value="{{ user['uid'] }}"
+                    readonly
+                >
+
+                <div class="hint">
+                    Your unique ChatUp ID cannot be changed.
+                </div>
+
             </div>
 
             <div class="field">
+
                 <label for="bio">About / Bio</label>
-                <textarea id="bio"
-                          name="bio"
-                          maxlength="160"
-                          placeholder="Tell people something about yourself...">{{ user['bio'] or '' }}</textarea>
-                <div class="hint">Maximum 160 characters.</div>
+
+                <textarea
+                    id="bio"
+                    name="bio"
+                    maxlength="160"
+                    placeholder="Tell people something about yourself..."
+                >{{ user['bio'] or '' }}</textarea>
+
+                <div class="bio-counter">
+                    <span id="bioCount">0</span>/160 characters
+                </div>
+
             </div>
+
         </section>
 
-        <button class="save-btn" type="submit">Save Profile</button>
+        <button class="save-btn" type="submit">
+            Save Profile
+        </button>
+
     </form>
 
 </main>
 
 {% include 'bottom_nav.html' %}
+
+<script>
+const pictureInput = document.getElementById("profile_picture");
+const avatarPreview = document.getElementById("avatarPreview");
+const nameInput = document.getElementById("display_name");
+const namePreview = document.getElementById("namePreview");
+const bioInput = document.getElementById("bio");
+const bioCount = document.getElementById("bioCount");
+
+pictureInput.addEventListener("change", function(){
+
+    const file = this.files[0];
+
+    if(!file) return;
+
+    const allowedTypes = [
+        "image/jpeg",
+        "image/png",
+        "image/webp"
+    ];
+
+    if(!allowedTypes.includes(file.type)){
+        alert("Please select a JPG, PNG or WEBP image.");
+        this.value = "";
+        return;
+    }
+
+    const imageUrl = URL.createObjectURL(file);
+
+    avatarPreview.innerHTML = "";
+
+    const image = document.createElement("img");
+    image.src = imageUrl;
+    image.alt = "Profile picture preview";
+
+    avatarPreview.appendChild(image);
+});
+
+nameInput.addEventListener("input", function(){
+    namePreview.textContent = this.value || "Your name";
+});
+
+function updateBioCount(){
+    bioCount.textContent = bioInput.value.length;
+}
+
+bioInput.addEventListener("input", updateBioCount);
+updateBioCount();
+</script>
 
 </body>
 </html>
