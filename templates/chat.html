@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -43,7 +44,19 @@ header button{color:#aebac1;background:transparent;border:0;font-size:13px;curso
 body.wallpaper-dark .messages{background-image:none;background-color:#071117}
 body.wallpaper-green .messages{background-image:none;background-color:#102a22}
 body.wallpaper-default .messages{background-color:#0b141a}
-.messages{flex:1;min-height:300px;max-height:65vh;overflow-y:auto;padding:18px 5%;background-color:#0b141a;background-image:radial-gradient(circle at 15% 20%,#26343a 1px,transparent 2px),radial-gradient(circle at 75% 65%,#26343a 1px,transparent 2px),radial-gradient(circle at 40% 85%,#26343a 1px,transparent 2px);background-size:45px 45px,55px 55px,65px 65px}
+.messages{
+    flex:1;min-height:300px;max-height:65vh;overflow-y:auto;
+    padding:18px 5%;background-color:#0b141a;
+    background-image:radial-gradient(circle at 15% 20%,#26343a 1px,transparent 2px),radial-gradient(circle at 75% 65%,#26343a 1px,transparent 2px),radial-gradient(circle at 40% 85%,#26343a 1px,transparent 2px);
+    background-size:45px 45px,55px 55px,65px 65px;
+    background-position:center;
+}
+.messages.has-custom-wallpaper{
+    background-size:cover;
+    background-position:center;
+    background-repeat:no-repeat;
+    background-attachment:local;
+}
 .date-divider{text-align:center;margin:12px 0 22px}
 .date-divider span{background:#182229;color:#c5d0d5;padding:7px 13px;border-radius:8px;font-size:11px;box-shadow:0 1px 2px #0005}
 .message{width:fit-content;max-width:82%;padding:8px 10px;margin:7px 0;border-radius:9px;overflow-wrap:anywhere;font-size:14px;line-height:1.5;position:relative;box-shadow:0 1px 1px #0003}
@@ -191,7 +204,7 @@ body.wallpaper-default .messages{background-color:#0b141a}
             <button type="button" data-action="search">🔍 Search</button>
             <div class="menu-divider"></div>
             <button type="button" data-action="mute" id="muteOption">🔔 Mute notifications</button>
-            <button type="button" data-action="wallpaper">🎨 Wallpaper</button>
+            <button type="button" onclick="window.location.href='{{ url_for('settings.settings_page') }}'">🎨 Change wallpaper</button>
             <button type="button" data-action="disappearing">⏳ Disappearing messages</button>
             <div class="menu-divider"></div>
             <button type="button" data-action="clear" class="menu-danger">🗑 Clear chat</button>
@@ -200,7 +213,11 @@ body.wallpaper-default .messages{background-color:#0b141a}
     </div>
 </div>
 
-<div class="messages" id="messages">
+<div class="messages{% if wallpaper_url|default('') %} has-custom-wallpaper{% endif %}"
+     id="messages"
+     {% if wallpaper_url|default('') %}
+     style="background-image:linear-gradient(#07111766,#07111766),url('{{ wallpaper_url }}')"
+     {% endif %}>
     <div class="date-divider"><span>Messages</span></div>
     {% for msg in messages %}
     <div class="message {{ 'sent' if msg['sender_id'] == session['user_id'] else 'received' }}">
@@ -413,8 +430,23 @@ document.querySelectorAll('form[method="POST"]').forEach(function(form){
 // RECIPIENT DETAILS
 const recipientId = {{ (recipient["id"] if recipient else none)|tojson }};
 const recipientName = {{ (recipient["username"] if recipient else "")|tojson }};
+const enterToSend = {{ enter_to_send|default(false)|tojson }};
 const messagesBox=document.getElementById("messages");
 if(messagesBox)messagesBox.scrollTop=messagesBox.scrollHeight;
+
+// ENTER TO SEND
+const messageInput=document.getElementById("messageInput");
+if(messageInput){
+    messageInput.addEventListener("keydown",function(event){
+        if(event.key==="Enter" && !event.shiftKey && enterToSend){
+            event.preventDefault();
+            const form=document.getElementById("messageForm");
+            if(form && messageInput.value.trim()){
+                form.requestSubmit();
+            }
+        }
+    });
+}
 
 // FULLSCREEN IMAGE VIEWER
 const imageViewer=document.getElementById("imageViewer");
@@ -494,13 +526,6 @@ if(moreButton&&moreMenu){
                 const option=document.getElementById("muteOption");
                 if(option)option.textContent=newMuted?"🔕 Unmute notifications":"🔔 Mute notifications";
                 alert(newMuted?"This chat is marked as muted on this browser. Server notifications are not muted yet.":"This chat is no longer marked as muted on this browser.");
-            }else if(action==="wallpaper"){
-                const choice=prompt("Choose chat wallpaper:\n\n1. Default\n2. Dark\n3. Green\n\nEnter 1, 2 or 3:");
-                const wallpapers={"1":"default","2":"dark","3":"green"};
-                if(!wallpapers[choice])return;
-                document.body.classList.remove("wallpaper-default","wallpaper-dark","wallpaper-green");
-                document.body.classList.add("wallpaper-"+wallpapers[choice]);
-                localStorage.setItem("chatup_wallpaper_"+recipientId,wallpapers[choice]);
             }else if(action==="disappearing"){
                 alert("Disappearing messages are not active yet.\n\nThis feature needs a secure server-side timer before messages can automatically expire.");
             }else if(action==="clear"){
@@ -513,8 +538,6 @@ if(moreButton&&moreMenu){
     const savedMute=localStorage.getItem("chatup_muted_"+recipientId);
     const muteOption=document.getElementById("muteOption");
     if(savedMute==="true"&&muteOption)muteOption.textContent="🔕 Unmute notifications";
-    const savedWallpaper=localStorage.getItem("chatup_wallpaper_"+recipientId);
-    if(savedWallpaper)document.body.classList.add("wallpaper-"+savedWallpaper);
 }
 
 // EMOJI AND ATTACHMENT MENUS
@@ -522,7 +545,6 @@ const attachButton=document.getElementById("attachButton");
 const attachmentMenu=document.getElementById("attachmentMenu");
 const emojiButton=document.getElementById("emojiButton");
 const emojiMenu=document.getElementById("emojiMenu");
-const messageInput=document.getElementById("messageInput");
 if(attachButton&&attachmentMenu&&emojiMenu){
     attachButton.addEventListener("click",()=>{
         attachmentMenu.classList.toggle("show");
