@@ -205,8 +205,7 @@ body.wallpaper-default .messages{background-color:#0b141a}
             <button type="button" data-action="media">🖼 Media, links and documents</button>
             <button type="button" data-action="search">🔍 Search</button>
             <div class="menu-divider"></div>
-            <button type="button" data-action="mute" id="muteOption">🔔 Mute notifications</button>
-            <button type="button" onclick="window.location.href='{{ url_for('settings.settings_page') }}'">🎨 Change wallpaper</button>
+            <button type="button" onclick="window.location.href='{{ url_for('settings.settings_home') }}'">🎨 Change wallpaper</button>
             <button type="button" data-action="disappearing">⏳ Disappearing messages</button>
             <div class="menu-divider"></div>
             <button type="button" data-action="clear" class="menu-danger">🗑 Clear chat</button>
