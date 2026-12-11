@@ -12,7 +12,6 @@
 :root{
     --bg:#03130b;
     --panel:#092719;
-    --panel2:#061b10;
     --green:#00e676;
     --muted:#a8c5b3;
     --border:#174b30;
@@ -67,10 +66,10 @@ header p{
     padding:19px;
     border:1px solid #17633b;
     border-radius:18px;
-    background:
-        radial-gradient(circle at top right,#00e67622,transparent 55%),
-        linear-gradient(135deg,#0b3820,#061b10);
+    background:linear-gradient(135deg,#0b3820,#061b10);
     margin-bottom:22px;
+    text-decoration:none;
+    color:white;
 }
 
 .profile-icon{
@@ -83,7 +82,14 @@ header p{
     flex-shrink:0;
     background:#145c35;
     color:var(--green);
-    font-size:27px;
+    font-size:25px;
+    overflow:hidden;
+}
+
+.profile-icon img{
+    width:100%;
+    height:100%;
+    object-fit:cover;
 }
 
 .profile-info{
@@ -117,10 +123,21 @@ header p{
     gap:13px;
     padding:16px;
     border-bottom:1px solid #174b304f;
+    text-decoration:none;
+    color:white;
 }
 
 .setting-row:last-child{
     border-bottom:0;
+}
+
+.setting-row.active{
+    cursor:pointer;
+}
+
+.setting-row.active:active,
+.profile-card:active{
+    background:#104329;
 }
 
 .setting-icon{
@@ -162,6 +179,12 @@ header p{
     padding:16px;
 }
 
+.privacy-form h3{
+    color:var(--green);
+    margin-top:0;
+    font-size:16px;
+}
+
 .privacy-form label{
     font-size:14px;
     font-weight:bold;
@@ -172,6 +195,7 @@ header p{
     width:23px;
     height:23px;
     accent-color:var(--green);
+    flex-shrink:0;
 }
 
 .toggle-row{
@@ -210,6 +234,15 @@ button{
     font-size:14px;
 }
 
+.coming-soon{
+    font-size:10px;
+    color:#91ae9c;
+    border:1px solid #24583a;
+    padding:5px 8px;
+    border-radius:20px;
+    white-space:nowrap;
+}
+
 .footer-note{
     color:#718e7c;
     text-align:center;
@@ -236,36 +269,40 @@ button{
 
     <h3 class="section-title">YOUR ACCOUNT</h3>
 
-    <div class="profile-card">
-        <div class="profile-icon">●</div>
+    <a class="profile-card" href="{{ url_for('profile') }}">
+        <div class="profile-icon">
+            <span>👤</span>
+        </div>
+
         <div class="profile-info">
             <strong>My ChatUp Account</strong>
-            <small>Manage your profile and personal information.</small>
+            <small>Edit your profile and personal information.</small>
         </div>
+
         <span class="arrow">›</span>
-    </div>
+    </a>
 
     <h3 class="section-title">ACCOUNT SETTINGS</h3>
 
     <div class="settings-card">
 
-        <div class="setting-row">
+        <a class="setting-row active" href="{{ url_for('profile') }}">
             <div class="setting-icon">👤</div>
             <div class="setting-info">
                 <strong>Profile</strong>
                 <small>Profile picture, display name, username and bio.</small>
             </div>
             <span class="arrow">›</span>
-        </div>
+        </a>
 
-        <div class="setting-row">
+        <a class="setting-row active" href="{{ url_for('profile') }}">
             <div class="setting-icon">🔐</div>
             <div class="setting-info">
-                <strong>Account</strong>
-                <small>Account information and login details.</small>
+                <strong>Account Information</strong>
+                <small>View and edit your profile information.</small>
             </div>
             <span class="arrow">›</span>
-        </div>
+        </a>
 
     </div>
 
@@ -273,7 +310,7 @@ button{
 
     <div class="settings-card privacy-form">
 
-        <h3 style="color:#00e676;margin-top:0">Phone Number Discovery</h3>
+        <h3>Phone Number Discovery</h3>
 
         <form method="POST" action="{{ url_for('privacy') }}">
 
@@ -298,7 +335,7 @@ button{
             </div>
 
             <p class="description">
-                When enabled, someone who searches your phone number may find
+                When enabled, someone searching your phone number may find
                 your account. Your phone number is not displayed in search results.
             </p>
 
@@ -306,6 +343,8 @@ button{
 
         </form>
     </div>
+
+    <h3 class="section-title">MORE SETTINGS</h3>
 
     <div class="settings-card">
 
@@ -315,7 +354,7 @@ button{
                 <strong>Chats</strong>
                 <small>Message and conversation preferences.</small>
             </div>
-            <span class="arrow">›</span>
+            <span class="coming-soon">Coming soon</span>
         </div>
 
         <div class="setting-row">
@@ -324,7 +363,7 @@ button{
                 <strong>Notifications</strong>
                 <small>Message and call notification preferences.</small>
             </div>
-            <span class="arrow">›</span>
+            <span class="coming-soon">Coming soon</span>
         </div>
 
         <div class="setting-row">
@@ -333,7 +372,7 @@ button{
                 <strong>Security</strong>
                 <small>Password and account protection.</small>
             </div>
-            <span class="arrow">›</span>
+            <span class="coming-soon">Coming soon</span>
         </div>
 
         <div class="setting-row">
@@ -342,7 +381,7 @@ button{
                 <strong>Help & About</strong>
                 <small>ChatUp support and application information.</small>
             </div>
-            <span class="arrow">›</span>
+            <span class="coming-soon">Coming soon</span>
         </div>
 
     </div>
