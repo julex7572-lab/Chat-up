@@ -1,0 +1,495 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ChatUp - Settings</title>
+
+<style>
+*{box-sizing:border-box}
+
+:root{
+    --bg:#03130b;
+    --panel:#092719;
+    --panel2:#0d321e;
+    --green:#00e676;
+    --muted:#a8c5b3;
+    --border:#174b30;
+    --danger:#ff5252;
+}
+
+body{
+    margin:0;
+    background:var(--bg);
+    color:white;
+    font-family:Arial,sans-serif;
+    padding-bottom:35px;
+}
+
+header{
+    background:#052b15;
+    padding:18px;
+    display:flex;
+    align-items:center;
+    gap:15px;
+    position:sticky;
+    top:0;
+    z-index:10;
+    border-bottom:1px solid var(--border);
+}
+
+.back{
+    color:var(--green);
+    text-decoration:none;
+    font-size:25px;
+}
+
+header h2{
+    margin:0;
+    font-size:20px;
+}
+
+.container{
+    max-width:650px;
+    margin:auto;
+    padding:15px;
+}
+
+.section{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:15px;
+    padding:17px;
+    margin-bottom:16px;
+}
+
+.section h3{
+    color:var(--green);
+    margin:0 0 8px;
+    font-size:17px;
+}
+
+.description{
+    color:var(--muted);
+    font-size:13px;
+    line-height:1.5;
+    margin:0 0 15px;
+}
+
+.item{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:12px;
+    padding:13px 0;
+    border-bottom:1px solid var(--border);
+}
+
+.item:last-child{
+    border-bottom:0;
+}
+
+.item strong{
+    display:block;
+    font-size:14px;
+    margin-bottom:5px;
+}
+
+.item small{
+    display:block;
+    color:var(--muted);
+    font-size:12px;
+    line-height:1.4;
+}
+
+input[type="checkbox"]{
+    width:21px;
+    height:21px;
+    accent-color:var(--green);
+    flex-shrink:0;
+}
+
+input[type="password"],
+input[type="file"]{
+    width:100%;
+    padding:13px;
+    border-radius:9px;
+    border:1px solid var(--border);
+    background:#031a0d;
+    color:white;
+    margin:7px 0 13px;
+}
+
+input[type="file"]{
+    font-size:13px;
+}
+
+button,
+.action-link{
+    display:inline-block;
+    border:0;
+    background:var(--green);
+    color:#001b0b;
+    padding:12px 16px;
+    border-radius:9px;
+    font-weight:bold;
+    text-decoration:none;
+    cursor:pointer;
+    font-size:14px;
+}
+
+button:active,
+.action-link:active{
+    opacity:.8;
+}
+
+.danger{
+    background:var(--danger);
+    color:white;
+}
+
+.secondary{
+    background:var(--panel2);
+    color:white;
+    border:1px solid var(--border);
+}
+
+.wallpaper-preview{
+    width:100%;
+    height:150px;
+    background:#061c10;
+    border:1px dashed var(--border);
+    border-radius:12px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    overflow:hidden;
+    margin:12px 0;
+    color:var(--muted);
+    font-size:13px;
+}
+
+.wallpaper-preview img{
+    width:100%;
+    height:100%;
+    object-fit:cover;
+}
+
+.flash{
+    padding:13px;
+    border-radius:9px;
+    margin-bottom:13px;
+    background:#104a29;
+    color:#d7ffe5;
+    font-size:13px;
+}
+
+.flash.error{
+    background:#4a1717;
+    color:#ffdada;
+}
+
+.flash.success{
+    background:#104a29;
+}
+
+.password-form{
+    margin-top:12px;
+}
+
+.full{
+    width:100%;
+}
+
+.footer{
+    text-align:center;
+    color:var(--muted);
+    font-size:12px;
+    padding:20px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <a class="back" href="{{ url_for('home') }}">‹</a>
+    <h2>Settings</h2>
+</header>
+
+<main class="container">
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="flash {{ category }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <section class="section">
+        <h3>👤 Account</h3>
+        <p class="description">
+            Manage your ChatUp account information.
+        </p>
+
+        <div class="item">
+            <div>
+                <strong>Edit profile</strong>
+                <small>Change your username, bio and profile picture.</small>
+            </div>
+            <a class="action-link secondary"
+               href="{{ url_for('profile') }}">Open</a>
+        </div>
+
+        <div class="item">
+            <div>
+                <strong>Privacy</strong>
+                <small>Manage who can discover you.</small>
+            </div>
+            <a class="action-link secondary"
+               href="{{ url_for('privacy') }}">Open</a>
+        </div>
+    </section>
+
+    <section class="section">
+        <h3>💬 Chats</h3>
+        <p class="description">
+            Customize how your conversations work.
+        </p>
+
+        <form method="POST" action="{{ url_for('settings.settings') }}">
+            <input type="hidden" name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <div class="item">
+                <div>
+                    <strong>Enter to send</strong>
+                    <small>
+                        Press Enter to send a message instead of creating a new line.
+                    </small>
+                </div>
+                <input type="checkbox"
+                       name="enter_to_send"
+                       {% if settings.enter_to_send %}checked{% endif %}>
+            </div>
+
+            <button type="submit" name="action"
+                    value="save_settings" class="full">
+                Save chat settings
+            </button>
+        </form>
+
+        <div style="margin-top:22px">
+            <strong>Chat wallpaper</strong>
+            <p class="description">
+                Choose a wallpaper image from your phone gallery.
+                JPG, PNG, WEBP and GIF are supported (maximum 5 MB).
+            </p>
+
+            <div class="wallpaper-preview" id="wallpaperPreview">
+                {% if settings.wallpaper_filename %}
+                    <img
+                        src="{{ url_for('settings.settings_wallpaper', filename=settings.wallpaper_filename) }}"
+                        alt="Current chat wallpaper">
+                {% else %}
+                    No wallpaper selected
+                {% endif %}
+            </div>
+
+            <form method="POST"
+                  action="{{ url_for('settings.settings') }}"
+                  enctype="multipart/form-data">
+
+                <input type="hidden" name="csrf_token"
+                       value="{{ csrf_token() }}">
+                <input type="hidden" name="action"
+                       value="upload_wallpaper">
+
+                <input type="file"
+                       name="wallpaper"
+                       id="wallpaperInput"
+                       accept="image/jpeg,image/png,image/webp,image/gif"
+                       required>
+
+                <button type="submit" class="full">
+                    Upload wallpaper
+                </button>
+            </form>
+
+            {% if settings.wallpaper_filename %}
+            <form method="POST"
+                  action="{{ url_for('settings.settings') }}"
+                  style="margin-top:10px">
+
+                <input type="hidden" name="csrf_token"
+                       value="{{ csrf_token() }}">
+                <input type="hidden" name="action"
+                       value="remove_wallpaper">
+
+                <button type="submit" class="danger full">
+                    Remove wallpaper
+                </button>
+            </form>
+            {% endif %}
+        </div>
+    </section>
+
+    <section class="section">
+        <h3>🔔 Notifications</h3>
+        <p class="description">
+            Choose which notifications you want to receive.
+        </p>
+
+        <form method="POST" action="{{ url_for('settings.settings') }}">
+            <input type="hidden" name="csrf_token"
+                   value="{{ csrf_token() }}">
+            <input type="hidden" name="action"
+                   value="save_settings">
+
+            <div class="item">
+                <div>
+                    <strong>Message notifications</strong>
+                    <small>Notifications for new messages.</small>
+                </div>
+                <input type="checkbox"
+                       name="message_notifications"
+                       {% if settings.message_notifications %}checked{% endif %}>
+            </div>
+
+            <div class="item">
+                <div>
+                    <strong>Call notifications</strong>
+                    <small>Notifications for incoming calls.</small>
+                </div>
+                <input type="checkbox"
+                       name="call_notifications"
+                       {% if settings.call_notifications %}checked{% endif %}>
+            </div>
+
+            <div class="item">
+                <div>
+                    <strong>Message previews</strong>
+                    <small>Show message content in notifications.</small>
+                </div>
+                <input type="checkbox"
+                       name="notification_preview"
+                       {% if settings.notification_preview %}checked{% endif %}>
+            </div>
+
+            <button type="submit" class="full">
+                Save notification settings
+            </button>
+        </form>
+    </section>
+
+    <section class="section">
+        <h3>🔐 Security</h3>
+        <p class="description">
+            Change your account password.
+        </p>
+
+        <form method="POST"
+              action="{{ url_for('settings.settings') }}"
+              class="password-form">
+
+            <input type="hidden" name="csrf_token"
+                   value="{{ csrf_token() }}">
+            <input type="hidden" name="action"
+                   value="change_password">
+
+            <label>Current password</label>
+            <input type="password"
+                   name="current_password"
+                   autocomplete="current-password"
+                   required>
+
+            <label>New password</label>
+            <input type="password"
+                   name="new_password"
+                   minlength="8"
+                   autocomplete="new-password"
+                   required>
+
+            <label>Confirm new password</label>
+            <input type="password"
+                   name="confirm_password"
+                   minlength="8"
+                   autocomplete="new-password"
+                   required>
+
+            <button type="submit" class="full">
+                Change password
+            </button>
+        </form>
+    </section>
+
+    <section class="section">
+        <h3>ℹ️ Help & About</h3>
+        <p class="description">
+            ChatUp is your place to chat and stay connected with friends.
+        </p>
+        <div class="item">
+            <div>
+                <strong>App name</strong>
+                <small>ChatUp</small>
+            </div>
+        </div>
+        <div class="item">
+            <div>
+                <strong>Version</strong>
+                <small>1.0</small>
+            </div>
+        </div>
+    </section>
+
+</main>
+
+<div class="footer">
+    ChatUp • Settings
+</div>
+
+<script>
+const wallpaperInput = document.getElementById("wallpaperInput");
+const wallpaperPreview = document.getElementById("wallpaperPreview");
+
+if (wallpaperInput) {
+    wallpaperInput.addEventListener("change", function () {
+        const file = this.files && this.files[0];
+
+        if (!file) return;
+
+        if (!file.type.startsWith("image/")) {
+            alert("Please select an image.");
+            this.value = "";
+            return;
+        }
+
+        if (file.size > 5 * 1024 * 1024) {
+            alert("Image must be 5 MB or smaller.");
+            this.value = "";
+            return;
+        }
+
+        const reader = new FileReader();
+
+        reader.onload = function (event) {
+            wallpaperPreview.innerHTML = "";
+
+            const image = document.createElement("img");
+            image.src = event.target.result;
+            image.alt = "Wallpaper preview";
+
+            wallpaperPreview.appendChild(image);
+        };
+
+        reader.readAsDataURL(file);
+    });
+}
+</script>
+
+</body>
+</html>
