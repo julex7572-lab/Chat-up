@@ -1536,6 +1536,7 @@ def delete_message(message_id):
 # VIEW / DOWNLOAD NORMAL CHAT FILES
 # =====================================================
 
+
 @app.route("/uploads/<media_type>/<filename>")
 def view_upload(media_type, filename):
     if not logged_in():
@@ -1553,31 +1554,42 @@ def view_upload(media_type, filename):
 
     folder, expected_type = folders[media_type]
     current_id = session["user_id"]
+
+    # Only allow safe filenames.
+    if secure_filename(filename) != filename:
+        abort(404)
+
     db = get_db()
 
     try:
         attachment = db.execute("""
             SELECT
-                a.id, a.filename, a.media_type,
-                m.sender_id, m.receiver_id
+                a.filename,
+                a.media_type,
+                m.sender_id,
+                m.receiver_id
             FROM message_attachments a
             JOIN messages m ON m.id = a.message_id
             WHERE a.filename = ?
-            AND a.media_type = ?
-            AND COALESCE(a.view_once, 0) = 0
-            AND COALESCE(m.deleted_for_everyone, 0) = 0
-            AND (
-                (m.sender_id = ? AND m.receiver_id = ?)
-                OR (m.sender_id = ? AND m.receiver_id = ?)
-            )
-            AND NOT EXISTS (
-                SELECT 1 FROM message_deletions d
-                WHERE d.message_id = m.id AND d.user_id = ?
-            )
+              AND a.media_type = ?
+              AND COALESCE(a.view_once, 0) = 0
+              AND COALESCE(m.deleted_for_everyone, 0) = 0
+              AND (
+                  m.sender_id = ?
+                  OR m.receiver_id = ?
+              )
+              AND NOT EXISTS (
+                  SELECT 1
+                  FROM message_deletions d
+                  WHERE d.message_id = m.id
+                    AND d.user_id = ?
+              )
         """, (
-            filename, expected_type,
-            current_id, current_id,
-            current_id, current_id, current_id
+            filename,
+            expected_type,
+            current_id,
+            current_id,
+            current_id
         )).fetchone()
 
         if not attachment:
@@ -1593,18 +1605,25 @@ def view_upload(media_type, filename):
             abort(404)
 
         file_path = os.path.join(folder, attachment["filename"])
+
         if not os.path.isfile(file_path):
+            app.logger.error(
+                "Chat media file missing: %s", file_path
+            )
             abort(404)
+
     finally:
         db.close()
 
     response = send_from_directory(
         folder,
-        filename,
+        attachment["filename"],
         as_attachment=(expected_type == "document")
     )
+
     response.headers["Cache-Control"] = "private, no-store"
     return response
+
 
 
 # =====================================================
