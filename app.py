@@ -717,6 +717,7 @@ def ice_candidate(data):
     relay_call_signal("ice_candidate", data, "candidate")
 
 
+
 # =====================================================
 # HOME / RECENT CHATS
 # =====================================================
@@ -791,7 +792,7 @@ def home():
                 current_id, current_id, current_id,
                 current_id, current_id, current_id,
                 current_id, current_id, current_id,
-                current_id, current_id, current_id,
+                current_id, current_id,
                 current_id, current_id
             )).fetchall()
         finally:
@@ -803,6 +804,7 @@ def home():
         logged_in=logged_in(),
         username=session.get("username")
     )
+
 
 
 # =====================================================
