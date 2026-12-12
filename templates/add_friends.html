@@ -7,171 +7,177 @@
 <title>ChatUp - Find People</title>
 
 <style>
-* {
-    box-sizing: border-box;
+*{box-sizing:border-box}
+
+body{
+    margin:0;
+    background:#03130b;
+    color:white;
+    font-family:Arial,sans-serif;
+    min-height:100vh;
 }
 
-body {
-    margin: 0;
-    background: #03130b;
-    color: white;
-    font-family: Arial, sans-serif;
-    min-height: 100vh;
+header{
+    background:#052b15;
+    padding:18px;
+    display:flex;
+    align-items:center;
+    gap:14px;
+    border-bottom:1px solid #16452a;
 }
 
-header {
-    background: #052b15;
-    padding: 18px;
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    border-bottom: 1px solid #16452a;
+.back{
+    color:#00e676;
+    text-decoration:none;
+    font-size:25px;
 }
 
-.back {
-    color: #00e676;
-    text-decoration: none;
-    font-size: 25px;
+header h2{
+    margin:0;
+    font-size:20px;
 }
 
-header h2 {
-    margin: 0;
-    font-size: 20px;
+.container{
+    max-width:650px;
+    margin:auto;
+    padding:20px 15px;
 }
 
-.container {
-    max-width: 650px;
-    margin: auto;
-    padding: 20px 15px;
+.info{
+    color:#b8c9bd;
+    font-size:14px;
+    line-height:1.6;
+    margin-bottom:20px;
 }
 
-.info {
-    color: #b8c9bd;
-    font-size: 14px;
-    line-height: 1.6;
-    margin-bottom: 20px;
+.search-box{
+    display:flex;
+    gap:9px;
+    margin-bottom:22px;
 }
 
-.search-box {
-    display: flex;
-    gap: 9px;
-    margin-bottom: 22px;
+.search-box input{
+    flex:1;
+    min-width:0;
+    padding:14px;
+    border:1px solid #245438;
+    border-radius:12px;
+    outline:none;
+    background:#10251a;
+    color:white;
+    font-size:15px;
 }
 
-.search-box input {
-    flex: 1;
-    min-width: 0;
-    padding: 14px;
-    border: 1px solid #245438;
-    border-radius: 12px;
-    outline: none;
-    background: #10251a;
-    color: white;
-    font-size: 15px;
+.search-box button,
+.action-btn{
+    border:none;
+    background:#00c853;
+    color:#001b0b;
+    padding:11px 15px;
+    border-radius:10px;
+    font-weight:bold;
+    cursor:pointer;
 }
 
-.search-box input:focus {
-    border-color: #00e676;
+.results-title{
+    font-size:15px;
+    color:#00e676;
+    margin:20px 0 12px;
 }
 
-.search-box button {
-    border: none;
-    background: #00c853;
-    color: #001b0b;
-    padding: 0 18px;
-    border-radius: 12px;
-    font-weight: bold;
-    cursor: pointer;
+.person,.request-card{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    background:#0b2014;
+    border:1px solid #173d27;
+    border-radius:14px;
+    padding:13px;
+    margin-bottom:11px;
 }
 
-.results-title {
-    font-size: 15px;
-    color: #00e676;
-    margin-bottom: 12px;
+.avatar{
+    width:48px;
+    height:48px;
+    border-radius:50%;
+    background:#14532d;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    overflow:hidden;
+    flex-shrink:0;
+    font-size:20px;
+    font-weight:bold;
+    color:#00e676;
 }
 
-.person {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    background: #0b2014;
-    border: 1px solid #173d27;
-    border-radius: 14px;
-    padding: 13px;
-    margin-bottom: 11px;
+.avatar img{
+    width:100%;
+    height:100%;
+    object-fit:cover;
 }
 
-.avatar {
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    background: #14532d;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-    flex-shrink: 0;
-    font-size: 20px;
-    font-weight: bold;
-    color: #00e676;
+.details{
+    flex:1;
+    min-width:0;
 }
 
-.avatar img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
+.name{
+    font-weight:bold;
+    overflow-wrap:anywhere;
 }
 
-.details {
-    flex: 1;
-    min-width: 0;
+.username{
+    color:#a6b9ac;
+    font-size:13px;
+    margin-top:4px;
 }
 
-.name {
-    font-weight: bold;
-    overflow-wrap: anywhere;
+.uid{
+    color:#00e676;
+    font-size:12px;
+    margin-top:4px;
 }
 
-.username {
-    color: #a6b9ac;
-    font-size: 13px;
-    margin-top: 4px;
+.action-btn{
+    font-size:12px;
+    white-space:nowrap;
 }
 
-.uid {
-    color: #00e676;
-    font-size: 12px;
-    margin-top: 4px;
+.pending{
+    color:#ffd166;
+    font-size:12px;
+    font-weight:bold;
 }
 
-.message-btn {
-    background: #00c853;
-    color: #001b0b;
-    text-decoration: none;
-    padding: 10px 14px;
-    border-radius: 10px;
-    font-size: 13px;
-    font-weight: bold;
-    white-space: nowrap;
+.request-actions{
+    display:flex;
+    flex-wrap:wrap;
+    gap:7px;
 }
 
-.empty {
-    text-align: center;
-    color: #91a99a;
-    padding: 30px 10px;
-    background: #0b2014;
-    border-radius: 12px;
-    line-height: 1.6;
+.reject-btn{
+    background:#26352c;
+    color:white;
 }
 
-@media(max-width: 380px) {
-    .person {
-        gap: 8px;
-        padding: 10px;
+.empty{
+    text-align:center;
+    color:#91a99a;
+    padding:25px 10px;
+    background:#0b2014;
+    border-radius:12px;
+    line-height:1.6;
+}
+
+@media(max-width:380px){
+    .person,.request-card{
+        gap:8px;
+        padding:10px;
     }
 
-    .message-btn {
-        padding: 9px;
+    .action-btn{
+        padding:9px;
     }
 }
 </style>
@@ -188,10 +194,9 @@ header h2 {
 
     <p class="info">
         Search using someone's exact username or ChatUp ID.
-        You can also search by phone number if they have enabled
-        phone discovery in Privacy Settings.
-        Tap <b>Message</b> to start chatting immediately.
-        No friend request or approval is needed.
+        Phone number search is available only when the person
+        has enabled phone discovery. Send a friend request and
+        wait for the other person to accept it before chatting.
     </p>
 
     <form class="search-box" method="POST"
@@ -212,6 +217,65 @@ header h2 {
 
         <button type="submit">Search</button>
     </form>
+
+    {% if incoming_requests %}
+        <div class="results-title">Friend Requests Received</div>
+
+        {% for req in incoming_requests %}
+            <div class="request-card">
+
+                <div class="details">
+                    <div class="name">
+                        {{ req['display_name'] or req['username'] }}
+                    </div>
+
+                    <div class="username">
+                        @{{ req['username'] }}
+                    </div>
+                </div>
+
+                <div class="request-actions">
+                    <form method="POST"
+                          action="{{ url_for('accept_friend_request', request_id=req['id']) }}">
+                        <input type="hidden" name="csrf_token"
+                               value="{{ csrf_token() }}">
+                        <button class="action-btn" type="submit">
+                            Accept
+                        </button>
+                    </form>
+
+                    <form method="POST"
+                          action="{{ url_for('reject_friend_request', request_id=req['id']) }}">
+                        <input type="hidden" name="csrf_token"
+                               value="{{ csrf_token() }}">
+                        <button class="action-btn reject-btn" type="submit">
+                            Reject
+                        </button>
+                    </form>
+                </div>
+
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    {% if outgoing_requests %}
+        <div class="results-title">Requests Sent</div>
+
+        {% for req in outgoing_requests %}
+            <div class="request-card">
+                <div class="details">
+                    <div class="name">
+                        {{ req['display_name'] or req['username'] }}
+                    </div>
+                    <div class="username">
+                        @{{ req['username'] }}
+                    </div>
+                </div>
+
+                <span class="pending">Pending</span>
+            </div>
+        {% endfor %}
+    {% endif %}
 
     {% if search_query %}
         <div class="results-title">Search Results</div>
@@ -245,10 +309,16 @@ header h2 {
                         </div>
                     </div>
 
-                    <a class="message-btn"
-                       href="{{ url_for('chat', user_id=person['id']) }}">
-                        Message
-                    </a>
+                    <form method="POST"
+                          action="{{ url_for('send_friend_request', target_id=person['id']) }}">
+
+                        <input type="hidden" name="csrf_token"
+                               value="{{ csrf_token() }}">
+
+                        <button class="action-btn" type="submit">
+                            Add Friend
+                        </button>
+                    </form>
 
                 </div>
             {% endfor %}
