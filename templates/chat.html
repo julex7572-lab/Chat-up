@@ -219,7 +219,7 @@ body.wallpaper-default .messages{background-color:#0b141a}
 <div class="messages{% if chat_wallpaper %} has-custom-wallpaper{% endif %}"
      id="messages"
      {% if chat_wallpaper %}
-     style="background-image:linear-gradient(#07111766,#07111766),url('{{ url_for('settings.settings_wallpaper', filename=chat_wallpaper) }}')"
+     style="background-image:linear-gradient(#07111766,#07111766),url('{{ url_for('settings.view_wallpaper', filename=chat_wallpaper) }}')"
      {% endif %}>
     <div class="date-divider"><span>Messages</span></div>
     {% for msg in messages %}
