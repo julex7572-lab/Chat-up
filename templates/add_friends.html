@@ -7,177 +7,220 @@
 <title>ChatUp - Find People</title>
 
 <style>
-*{box-sizing:border-box}
-
-body{
-    margin:0;
-    background:#03130b;
-    color:white;
-    font-family:Arial,sans-serif;
-    min-height:100vh;
+* {
+    box-sizing: border-box;
 }
 
-header{
-    background:#052b15;
-    padding:18px;
-    display:flex;
-    align-items:center;
-    gap:14px;
-    border-bottom:1px solid #16452a;
+body {
+    margin: 0;
+    background: #03130b;
+    color: white;
+    font-family: Arial, sans-serif;
+    min-height: 100vh;
 }
 
-.back{
-    color:#00e676;
-    text-decoration:none;
-    font-size:25px;
+header {
+    background: #052b15;
+    padding: 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    border-bottom: 1px solid #16452a;
 }
 
-header h2{
-    margin:0;
-    font-size:20px;
+.back {
+    color: #00e676;
+    text-decoration: none;
+    font-size: 25px;
 }
 
-.container{
-    max-width:650px;
-    margin:auto;
-    padding:20px 15px;
+header h2 {
+    margin: 0;
+    font-size: 20px;
 }
 
-.info{
-    color:#b8c9bd;
-    font-size:14px;
-    line-height:1.6;
-    margin-bottom:20px;
+.container {
+    max-width: 650px;
+    margin: auto;
+    padding: 20px 15px;
 }
 
-.search-box{
-    display:flex;
-    gap:9px;
-    margin-bottom:22px;
+.info {
+    color: #b8c9bd;
+    font-size: 14px;
+    line-height: 1.6;
+    margin-bottom: 20px;
 }
 
-.search-box input{
-    flex:1;
-    min-width:0;
-    padding:14px;
-    border:1px solid #245438;
-    border-radius:12px;
-    outline:none;
-    background:#10251a;
-    color:white;
-    font-size:15px;
+.search-box {
+    display: flex;
+    gap: 9px;
+    margin-bottom: 22px;
 }
 
-.search-box button,
-.action-btn{
-    border:none;
-    background:#00c853;
-    color:#001b0b;
-    padding:11px 15px;
-    border-radius:10px;
-    font-weight:bold;
-    cursor:pointer;
+.search-box input {
+    flex: 1;
+    min-width: 0;
+    padding: 14px;
+    border: 1px solid #245438;
+    border-radius: 12px;
+    outline: none;
+    background: #10251a;
+    color: white;
+    font-size: 15px;
 }
 
-.results-title{
-    font-size:15px;
-    color:#00e676;
-    margin:20px 0 12px;
+.search-box input:focus {
+    border-color: #00e676;
 }
 
-.person,.request-card{
-    display:flex;
-    align-items:center;
-    gap:12px;
-    background:#0b2014;
-    border:1px solid #173d27;
-    border-radius:14px;
-    padding:13px;
-    margin-bottom:11px;
+.search-box button {
+    border: none;
+    background: #00c853;
+    color: #001b0b;
+    padding: 0 18px;
+    border-radius: 12px;
+    font-weight: bold;
+    cursor: pointer;
 }
 
-.avatar{
-    width:48px;
-    height:48px;
-    border-radius:50%;
-    background:#14532d;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    overflow:hidden;
-    flex-shrink:0;
-    font-size:20px;
-    font-weight:bold;
-    color:#00e676;
+.results-title {
+    font-size: 15px;
+    color: #00e676;
+    margin: 22px 0 12px;
 }
 
-.avatar img{
-    width:100%;
-    height:100%;
-    object-fit:cover;
+.person,
+.request-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: #0b2014;
+    border: 1px solid #173d27;
+    border-radius: 14px;
+    padding: 13px;
+    margin-bottom: 11px;
 }
 
-.details{
-    flex:1;
-    min-width:0;
+.avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: #14532d;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    flex-shrink: 0;
+    font-size: 20px;
+    font-weight: bold;
+    color: #00e676;
 }
 
-.name{
-    font-weight:bold;
-    overflow-wrap:anywhere;
+.avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
 }
 
-.username{
-    color:#a6b9ac;
-    font-size:13px;
-    margin-top:4px;
+.details {
+    flex: 1;
+    min-width: 0;
 }
 
-.uid{
-    color:#00e676;
-    font-size:12px;
-    margin-top:4px;
+.name {
+    font-weight: bold;
+    overflow-wrap: anywhere;
 }
 
-.action-btn{
-    font-size:12px;
-    white-space:nowrap;
+.username {
+    color: #a6b9ac;
+    font-size: 13px;
+    margin-top: 4px;
 }
 
-.pending{
-    color:#ffd166;
-    font-size:12px;
-    font-weight:bold;
+.uid {
+    color: #00e676;
+    font-size: 12px;
+    margin-top: 4px;
 }
 
-.request-actions{
-    display:flex;
-    flex-wrap:wrap;
-    gap:7px;
+.action-btn {
+    border: none;
+    background: #00c853;
+    color: #001b0b;
+    padding: 10px 13px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: bold;
+    cursor: pointer;
+    white-space: nowrap;
 }
 
-.reject-btn{
-    background:#26352c;
-    color:white;
+.action-btn:hover,
+.search-box button:hover {
+    background: #00e676;
 }
 
-.empty{
-    text-align:center;
-    color:#91a99a;
-    padding:25px 10px;
-    background:#0b2014;
-    border-radius:12px;
-    line-height:1.6;
+.reject-btn {
+    background: #26352c;
+    color: white;
 }
 
-@media(max-width:380px){
-    .person,.request-card{
-        gap:8px;
-        padding:10px;
+.reject-btn:hover {
+    background: #394b40;
+}
+
+.request-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+
+.pending {
+    color: #ffd166;
+    font-size: 12px;
+    font-weight: bold;
+    white-space: nowrap;
+}
+
+.flash-messages {
+    margin-bottom: 18px;
+}
+
+.flash-message {
+    background: #10251a;
+    border: 1px solid #245438;
+    color: #00e676;
+    padding: 12px;
+    border-radius: 10px;
+    margin-bottom: 8px;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.empty {
+    text-align: center;
+    color: #91a99a;
+    padding: 30px 10px;
+    background: #0b2014;
+    border-radius: 12px;
+    line-height: 1.6;
+}
+
+@media(max-width: 380px) {
+    .person,
+    .request-card {
+        gap: 8px;
+        padding: 10px;
     }
 
-    .action-btn{
-        padding:9px;
+    .action-btn {
+        padding: 9px;
+    }
+
+    .request-actions {
+        gap: 5px;
     }
 }
 </style>
@@ -192,14 +235,30 @@ header h2{
 
 <main class="container">
 
+    {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            <div class="flash-messages">
+                {% for message in messages %}
+                    <div class="flash-message">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
     <p class="info">
         Search using someone's exact username or ChatUp ID.
-        Phone number search is available only when the person
-        has enabled phone discovery. Send a friend request and
-        wait for the other person to accept it before chatting.
+        You can also search by phone number if they have enabled
+        phone discovery in Privacy Settings.
+        Send a friend request and wait for the other person to
+        accept it before starting a private chat.
     </p>
 
-    <form class="search-box" method="POST"
+    <!-- SEARCH FORM -->
+
+    <form class="search-box"
+          method="POST"
           action="{{ url_for('add_friends') }}">
 
         <input type="hidden"
@@ -218,13 +277,32 @@ header h2{
         <button type="submit">Search</button>
     </form>
 
+
+    <!-- INCOMING FRIEND REQUESTS -->
+
     {% if incoming_requests %}
-        <div class="results-title">Friend Requests Received</div>
+
+        <div class="results-title">
+            Friend Requests Received
+        </div>
 
         {% for req in incoming_requests %}
+
             <div class="request-card">
 
+                <div class="avatar">
+                    {% if req['profile_picture'] %}
+                        <img
+                            src="{{ url_for('profile_picture', filename=req['profile_picture']) }}"
+                            alt="Profile picture"
+                        >
+                    {% else %}
+                        {{ (req['display_name'] or req['username'])[0]|upper }}
+                    {% endif %}
+                </div>
+
                 <div class="details">
+
                     <div class="name">
                         {{ req['display_name'] or req['username'] }}
                     </div>
@@ -232,70 +310,141 @@ header h2{
                     <div class="username">
                         @{{ req['username'] }}
                     </div>
+
+                    <div class="uid">
+                        {{ req['uid'] }}
+                    </div>
+
                 </div>
 
                 <div class="request-actions">
+
                     <form method="POST"
-                          action="{{ url_for('accept_friend_request', request_id=req['id']) }}">
-                        <input type="hidden" name="csrf_token"
-                               value="{{ csrf_token() }}">
-                        <button class="action-btn" type="submit">
+                          action="{{ url_for('accept_friend_request', request_id=req['request_id']) }}">
+
+                        <input
+                            type="hidden"
+                            name="csrf_token"
+                            value="{{ csrf_token() }}"
+                        >
+
+                        <button
+                            class="action-btn"
+                            type="submit">
                             Accept
                         </button>
+
                     </form>
 
                     <form method="POST"
-                          action="{{ url_for('reject_friend_request', request_id=req['id']) }}">
-                        <input type="hidden" name="csrf_token"
-                               value="{{ csrf_token() }}">
-                        <button class="action-btn reject-btn" type="submit">
+                          action="{{ url_for('reject_friend_request', request_id=req['request_id']) }}">
+
+                        <input
+                            type="hidden"
+                            name="csrf_token"
+                            value="{{ csrf_token() }}"
+                        >
+
+                        <button
+                            class="action-btn reject-btn"
+                            type="submit">
                             Reject
                         </button>
+
                     </form>
+
                 </div>
 
             </div>
+
         {% endfor %}
+
     {% endif %}
 
+
+    <!-- OUTGOING FRIEND REQUESTS -->
+
     {% if outgoing_requests %}
-        <div class="results-title">Requests Sent</div>
+
+        <div class="results-title">
+            Friend Requests Sent
+        </div>
 
         {% for req in outgoing_requests %}
+
             <div class="request-card">
+
+                <div class="avatar">
+                    {% if req['profile_picture'] %}
+                        <img
+                            src="{{ url_for('profile_picture', filename=req['profile_picture']) }}"
+                            alt="Profile picture"
+                        >
+                    {% else %}
+                        {{ (req['display_name'] or req['username'])[0]|upper }}
+                    {% endif %}
+                </div>
+
                 <div class="details">
+
                     <div class="name">
                         {{ req['display_name'] or req['username'] }}
                     </div>
+
                     <div class="username">
                         @{{ req['username'] }}
                     </div>
+
+                    <div class="uid">
+                        {{ req['uid'] }}
+                    </div>
+
                 </div>
 
-                <span class="pending">Pending</span>
+                <span class="pending">
+                    Pending
+                </span>
+
             </div>
+
         {% endfor %}
+
     {% endif %}
 
+
+    <!-- SEARCH RESULTS -->
+
     {% if search_query %}
-        <div class="results-title">Search Results</div>
+
+        <div class="results-title">
+            Search Results
+        </div>
 
         {% if users %}
+
             {% for person in users %}
+
                 <div class="person">
 
                     <div class="avatar">
+
                         {% if person['profile_picture'] %}
+
                             <img
                                 src="{{ url_for('profile_picture', filename=person['profile_picture']) }}"
                                 alt="Profile picture"
                             >
+
                         {% else %}
+
                             {{ (person['display_name'] or person['username'])[0]|upper }}
+
                         {% endif %}
+
                     </div>
 
                     <div class="details">
+
                         <div class="name">
                             {{ person['display_name'] or person['username'] }}
                         </div>
@@ -307,27 +456,39 @@ header h2{
                         <div class="uid">
                             {{ person['uid'] }}
                         </div>
+
                     </div>
 
                     <form method="POST"
                           action="{{ url_for('send_friend_request', target_id=person['id']) }}">
 
-                        <input type="hidden" name="csrf_token"
-                               value="{{ csrf_token() }}">
+                        <input
+                            type="hidden"
+                            name="csrf_token"
+                            value="{{ csrf_token() }}"
+                        >
 
-                        <button class="action-btn" type="submit">
+                        <button
+                            class="action-btn"
+                            type="submit">
                             Add Friend
                         </button>
+
                     </form>
 
                 </div>
+
             {% endfor %}
+
         {% else %}
+
             <div class="empty">
                 No account found.<br>
                 Check the username, ChatUp ID or phone number and try again.
             </div>
+
         {% endif %}
+
     {% endif %}
 
 </main>
