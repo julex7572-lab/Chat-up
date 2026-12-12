@@ -1,4 +1,3 @@
-
 import os
 import re
 import secrets
@@ -14,7 +13,6 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
 
 from database import get_db, create_tables
-from settings_routes import settings_bp, init_settings_table, get_user_settings
 
 
 # =====================================================
@@ -40,7 +38,6 @@ app.config.update(
 
 csrf = CSRFProtect(app)
 socketio = SocketIO(app, async_mode="threading", cors_allowed_origins=None)
-app.register_blueprint(settings_bp)
 
 
 # =====================================================
@@ -162,7 +159,6 @@ def run_chatup_migrations():
 
 
 run_chatup_migrations()
-init_settings_table()
 
 
 # =====================================================
@@ -717,7 +713,6 @@ def ice_candidate(data):
     relay_call_signal("ice_candidate", data, "candidate")
 
 
-
 # =====================================================
 # HOME / RECENT CHATS
 # =====================================================
@@ -804,7 +799,6 @@ def home():
         logged_in=logged_in(),
         username=session.get("username")
     )
-
 
 
 # =====================================================
@@ -1319,15 +1313,12 @@ def chat():
         flash("This account is unavailable or blocked.")
         return redirect(url_for("home"))
 
-    user_settings = get_user_settings(current_id)
-
     return render_template(
         "chat.html",
         username=session["username"],
         users=users,
         recipient=recipient,
-        messages=messages,
-        settings=user_settings
+        messages=messages
     )
 
 
@@ -2018,4 +2009,4 @@ if __name__ == "__main__":
         host="0.0.0.0",
         port=int(os.environ.get("PORT", 5000)),
         debug=False
-    )
+        )
