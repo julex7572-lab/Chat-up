@@ -4,84 +4,175 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ChatUp - NEW SETTINGS TEST</title>
+<title>ChatUp - Settings</title>
 
 <style>
 *{box-sizing:border-box}
+
 :root{
     --bg:#03130b;
     --panel:#092719;
+    --panel2:#0d321e;
     --green:#00e676;
     --muted:#a8c5b3;
-    --border:#19472d;
+    --border:#1b5030;
 }
+
 body{
     margin:0;
     background:var(--bg);
     color:white;
     font-family:Arial,sans-serif;
-    min-height:100vh;
+    padding-bottom:35px;
 }
+
 header{
+    position:sticky;
+    top:0;
+    z-index:10;
     background:#052b15;
-    padding:17px;
+    padding:16px;
+    border-bottom:1px solid var(--border);
     display:flex;
     align-items:center;
     gap:14px;
-    border-bottom:1px solid var(--border);
 }
+
 .back{
     color:var(--green);
     text-decoration:none;
-    font-size:26px;
+    font-size:27px;
 }
-header h2{margin:0;font-size:20px}
+
+.logo{
+    font-size:22px;
+    font-weight:bold;
+    color:var(--green);
+}
+
 .container{
     max-width:650px;
     margin:auto;
-    padding:18px 14px 40px;
+    padding:20px 14px 40px;
 }
-.section-title{
-    color:var(--green);
-    font-size:15px;
+
+.heading{
+    font-size:26px;
     font-weight:bold;
-    margin:24px 0 10px;
+    margin-bottom:6px;
 }
-.card{
-    background:var(--panel);
-    border:1px solid var(--border);
-    border-radius:14px;
-    padding:16px;
-    margin-bottom:12px;
-}
-.card h3{margin:0 0 7px;font-size:16px}
-.description{
+
+.subtitle{
     color:var(--muted);
     font-size:13px;
     line-height:1.5;
-    margin:0 0 14px;
+    margin-bottom:20px;
 }
+
+.profile{
+    display:flex;
+    align-items:center;
+    gap:14px;
+    background:linear-gradient(135deg,#104b29,#092719);
+    border:1px solid #267343;
+    border-radius:16px;
+    padding:17px;
+    margin-bottom:25px;
+    text-decoration:none;
+    color:white;
+}
+
+.avatar{
+    width:55px;
+    height:55px;
+    border-radius:50%;
+    background:#176536;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:26px;
+}
+
+.profile-info{flex:1;min-width:0}
+.profile-info strong{display:block;margin-bottom:5px}
+.profile-info small{color:var(--muted)}
+.arrow{color:var(--green);font-size:22px}
+
+.section-title{
+    color:var(--green);
+    font-size:12px;
+    font-weight:bold;
+    letter-spacing:1px;
+    margin:24px 5px 10px;
+}
+
+.card{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:15px;
+    padding:15px;
+    margin-bottom:12px;
+}
+
 .link-row{
     display:flex;
     align-items:center;
     justify-content:space-between;
     gap:12px;
     padding:14px 0;
-    border-bottom:1px solid var(--border);
     color:white;
     text-decoration:none;
+    border-bottom:1px solid var(--border);
 }
+
 .link-row:last-child{border-bottom:none}
-.link-row span:last-child{color:var(--green);font-size:20px}
+.link-row:hover{color:var(--green)}
+
+.link-left{
+    display:flex;
+    align-items:center;
+    gap:12px;
+}
+
+.link-icon{
+    width:39px;
+    height:39px;
+    background:#104326;
+    border-radius:12px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:20px;
+    flex-shrink:0;
+}
+
+.link-info strong{display:block;font-size:14px}
+.link-info small{
+    display:block;
+    color:var(--muted);
+    font-size:12px;
+    margin-top:5px;
+}
+
+.card h3{font-size:16px;margin:0 0 7px}
+.description{
+    color:var(--muted);
+    font-size:13px;
+    line-height:1.5;
+    margin:0 0 14px;
+}
+
 label{
     display:block;
-    font-size:14px;
+    font-size:13px;
     margin:13px 0 7px;
     color:#e5f5eb;
 }
-input[type="password"],input[type="file"]{
+
+input[type="password"],
+input[type="file"]{
     width:100%;
-    padding:13px;
+    padding:12px;
     border:1px solid #245438;
     border-radius:10px;
     background:#10251a;
@@ -89,12 +180,16 @@ input[type="password"],input[type="file"]{
     outline:none;
     font-size:14px;
 }
+
 input:focus{border-color:var(--green)}
+
 input[type="checkbox"]{
     width:19px;
     height:19px;
     accent-color:var(--green);
+    flex-shrink:0;
 }
+
 .setting-row{
     display:flex;
     align-items:center;
@@ -103,7 +198,9 @@ input[type="checkbox"]{
     padding:13px 0;
     border-bottom:1px solid var(--border);
 }
+
 .setting-row:last-child{border-bottom:none}
+
 .setting-row strong{display:block;font-size:14px}
 .setting-row small{
     display:block;
@@ -112,6 +209,7 @@ input[type="checkbox"]{
     margin-top:5px;
     line-height:1.4;
 }
+
 button{
     border:none;
     background:#00c853;
@@ -122,14 +220,17 @@ button{
     cursor:pointer;
     font-size:14px;
 }
+
 .button-secondary{background:#26352c;color:white}
 .button-danger{background:#8b2525;color:white}
+
 .button-row{
     display:flex;
     flex-wrap:wrap;
     gap:9px;
     margin-top:15px;
 }
+
 .flash-message{
     background:#10251a;
     border:1px solid #245438;
@@ -139,6 +240,7 @@ button{
     margin-bottom:10px;
     font-size:14px;
 }
+
 .wallpaper-preview{
     width:100%;
     max-height:220px;
@@ -147,45 +249,100 @@ button{
     margin-top:12px;
     border:1px solid var(--border);
 }
+
 .note{
     color:var(--muted);
     font-size:12px;
     line-height:1.5;
     margin-top:10px;
 }
+
+.version{
+    text-align:center;
+    color:#71917d;
+    font-size:12px;
+    margin-top:28px;
+}
+
+@media(max-width:400px){
+    .container{padding-left:11px;padding-right:11px}
+}
 </style>
 </head>
 
 <body>
+
 <header>
     <a class="back" href="{{ url_for('home') }}">&#8592;</a>
-    <h2>Settings</h2>
+    <div class="logo">ChatUp</div>
 </header>
 
 <main class="container">
 
 {% with messages = get_flashed_messages() %}
-{% if messages %}
 {% for message in messages %}
 <div class="flash-message">{{ message }}</div>
 {% endfor %}
-{% endif %}
 {% endwith %}
 
+<div class="heading">Settings</div>
+<div class="subtitle">
+Manage your account and personalize your ChatUp experience.
+</div>
+
+<a href="{{ url_for('profile') }}" class="profile">
+    <div class="avatar">👤</div>
+    <div class="profile-info">
+        <strong>{{ username }}</strong>
+        <small>View and edit your profile</small>
+    </div>
+    <span class="arrow">›</span>
+</a>
+
 <div class="section-title">ACCOUNT</div>
+
 <div class="card">
     <a class="link-row" href="{{ url_for('profile') }}">
-        <span>Profile</span><span>&rsaquo;</span>
+        <span class="link-left">
+            <span class="link-icon">👤</span>
+            <span class="link-info">
+                <strong>My Profile</strong>
+                <small>Photo, username and personal information</small>
+            </span>
+        </span>
+        <span class="arrow">›</span>
     </a>
+
     <a class="link-row" href="{{ url_for('privacy') }}">
-        <span>Privacy</span><span>&rsaquo;</span>
+        <span class="link-left">
+            <span class="link-icon">🔒</span>
+            <span class="link-info">
+                <strong>Privacy</strong>
+                <small>Manage your privacy and visibility</small>
+            </span>
+        </span>
+        <span class="arrow">›</span>
+    </a>
+
+    <a class="link-row" href="{{ url_for('friend_requests') }}">
+        <span class="link-left">
+            <span class="link-icon">👥</span>
+            <span class="link-info">
+                <strong>Friend Requests</strong>
+                <small>View pending friend requests</small>
+            </span>
+        </span>
+        <span class="arrow">›</span>
     </a>
 </div>
 
 <div class="section-title">CHATS</div>
+
 <div class="card">
     <h3>Chat preferences</h3>
-    <p class="description">Manage your message input and chat wallpaper.</p>
+    <p class="description">
+        Manage your message input and chat wallpaper.
+    </p>
 
     <form method="POST"
           action="{{ url_for('settings.settings_home') }}"
@@ -216,26 +373,36 @@ button{
         <div class="button-row">
             <button type="submit">Save chat settings</button>
         </div>
-        <p class="note">Supported formats: JPG, PNG, WEBP and GIF. Maximum 5 MB.</p>
+
+        <p class="note">
+            JPG, PNG, WEBP or GIF. Maximum size: 5 MB.
+        </p>
     </form>
 
     {% if settings.get('wallpaper_filename') %}
     <form method="POST"
           action="{{ url_for('settings.settings_home') }}"
           onsubmit="return confirm('Remove your chat wallpaper?');">
+
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="section" value="remove_wallpaper">
+
         <div class="button-row">
-            <button class="button-danger" type="submit">Remove wallpaper</button>
+            <button class="button-danger" type="submit">
+                Remove wallpaper
+            </button>
         </div>
     </form>
     {% endif %}
 </div>
 
 <div class="section-title">NOTIFICATIONS</div>
+
 <div class="card">
     <h3>Notification preferences</h3>
-    <p class="description">Choose which notifications ChatUp should display.</p>
+    <p class="description">
+        Choose which notifications ChatUp should display.
+    </p>
 
     <form method="POST" action="{{ url_for('settings.settings_home') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -244,7 +411,7 @@ button{
         <div class="setting-row">
             <div>
                 <strong>Message notifications</strong>
-                <small>Receive notifications for new messages.</small>
+                <small>Receive alerts for new messages.</small>
             </div>
             <input type="checkbox" name="message_notifications" value="on"
                    {% if settings.get('message_notifications', 1) %}checked{% endif %}>
@@ -253,7 +420,7 @@ button{
         <div class="setting-row">
             <div>
                 <strong>Call notifications</strong>
-                <small>Receive notifications for incoming calls.</small>
+                <small>Receive alerts for incoming calls.</small>
             </div>
             <input type="checkbox" name="call_notifications" value="on"
                    {% if settings.get('call_notifications', 1) %}checked{% endif %}>
@@ -275,27 +442,36 @@ button{
 </div>
 
 <div class="section-title">SECURITY</div>
+
 <div class="card">
     <h3>Change password</h3>
-    <p class="description">Enter your current password and choose a new password.</p>
+    <p class="description">
+        Change your ChatUp account password.
+    </p>
 
     <form method="POST" action="{{ url_for('settings.settings_home') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="section" value="security">
 
         <label for="current_password">Current password</label>
-        <input type="password" id="current_password" name="current_password"
+        <input type="password" id="current_password"
+               name="current_password"
                autocomplete="current-password" required>
 
         <label for="new_password">New password</label>
-        <input type="password" id="new_password" name="new_password"
-               minlength="8" autocomplete="new-password" required>
+        <input type="password" id="new_password"
+               name="new_password" minlength="8"
+               autocomplete="new-password" required>
 
         <label for="confirm_password">Confirm new password</label>
-        <input type="password" id="confirm_password" name="confirm_password"
-               minlength="8" autocomplete="new-password" required>
+        <input type="password" id="confirm_password"
+               name="confirm_password" minlength="8"
+               autocomplete="new-password" required>
 
-        <p class="note">Your new password must contain at least 8 characters.</p>
+        <p class="note">
+            Your new password must contain at least 8 characters.
+        </p>
+
         <div class="button-row">
             <button type="submit">Change password</button>
         </div>
@@ -303,19 +479,40 @@ button{
 </div>
 
 <div class="section-title">HELP & ABOUT</div>
+
 <div class="card">
+    <a class="link-row" href="{{ url_for('home') }}">
+        <span class="link-left">
+            <span class="link-icon">❓</span>
+            <span class="link-info">
+                <strong>Help & Support</strong>
+                <small>Return to ChatUp home for assistance</small>
+            </span>
+        </span>
+        <span class="arrow">›</span>
+    </a>
+
     <div class="link-row">
-        <span>ChatUp</span>
-        <span>Version 1.0</span>
+        <span class="link-left">
+            <span class="link-icon">ℹ️</span>
+            <span class="link-info">
+                <strong>About ChatUp</strong>
+                <small>Stay connected with the people who matter.</small>
+            </span>
+        </span>
+        <span class="arrow">1.0</span>
     </div>
-    <p class="note">ChatUp - Stay connected with the people who matter.</p>
 </div>
 
 <div class="button-row">
     <a href="{{ url_for('home') }}" style="text-decoration:none">
-        <button type="button" class="button-secondary">Back to ChatUp</button>
+        <button type="button" class="button-secondary">
+            Back to ChatUp
+        </button>
     </a>
 </div>
+
+<div class="version">ChatUp · Version 1.0</div>
 
 </main>
 </body>
