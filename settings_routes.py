@@ -1,12 +1,13 @@
-
 import os
-import hashlib
+import re
 import secrets
+import hashlib
+from datetime import datetime
 
 from flask import (
     Blueprint, current_app, render_template, request,
     redirect, url_for, session, flash, send_from_directory,
-    make_response, abort
+    abort, make_response
 )
 from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.utils import secure_filename
@@ -16,26 +17,17 @@ from database import get_db
 
 settings_bp = Blueprint("settings", __name__)
 
-DEVICE_COOKIE = "chatup_device_key"
 WALLPAPER_EXTENSIONS = {"jpg", "jpeg", "png", "webp"}
+DEVICE_COOKIE = "chatup_device_key"
 
 
-def logged_in():
-    return bool(session.get("user_id"))
+# =====================================================
+# DATABASE SETUP
+# =====================================================
 
-
-def settings_defaults():
-    return {
-        "wallpaper_filename": None,
-        "enter_to_send": 0,
-        "message_notifications": 1,
-        "call_notifications": 1,
-        "notification_preview": 1,
-    }
-
-
-def ensure_settings_tables():
+def init_settings_tables():
     db = get_db()
+
     try:
         db.execute("""
             CREATE TABLE IF NOT EXISTS user_settings (
@@ -49,27 +41,6 @@ def ensure_settings_tables():
             )
         """)
 
-        columns = {
-            row["name"]
-            for row in db.execute(
-                "PRAGMA table_info(user_settings)"
-            ).fetchall()
-        }
-
-        additions = {
-            "wallpaper_filename": "TEXT",
-            "enter_to_send": "INTEGER NOT NULL DEFAULT 0",
-            "message_notifications": "INTEGER NOT NULL DEFAULT 1",
-            "call_notifications": "INTEGER NOT NULL DEFAULT 1",
-            "notification_preview": "INTEGER NOT NULL DEFAULT 1",
-        }
-
-        for column, definition in additions.items():
-            if column not in columns:
-                db.execute(
-                    f"ALTER TABLE user_settings ADD COLUMN {column} {definition}"
-                )
-
         db.execute("""
             CREATE TABLE IF NOT EXISTS saved_accounts (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -82,157 +53,228 @@ def ensure_settings_tables():
         """)
 
         db.commit()
+
+    except Exception:
+        db.rollback()
+        current_app.logger.exception("Settings database setup failed")
+        raise
     finally:
         db.close()
 
 
 @settings_bp.record_once
 def setup_settings(state):
-    ensure_settings_tables()
+    init_settings_tables()
 
 
-def get_settings(user_id):
-    defaults = settings_defaults()
+# =====================================================
+# HELPERS
+# =====================================================
+
+def logged_in():
+    return "user_id" in session
+
+
+def settings_defaults():
+    return {
+        "wallpaper_filename": None,
+        "enter_to_send": 0,
+        "message_notifications": 1,
+        "call_notifications": 1,
+        "notification_preview": 1
+    }
+
+
+def get_user_settings(user_id):
     db = get_db()
+
     try:
-        row = db.execute(
-            "SELECT * FROM user_settings WHERE user_id = ?",
-            (user_id,)
-        ).fetchone()
+        db.execute("""
+            INSERT OR IGNORE INTO user_settings (user_id)
+            VALUES (?)
+        """, (user_id,))
+        db.commit()
 
-        if row:
-            for key in defaults:
-                defaults[key] = row[key]
+        row = db.execute("""
+            SELECT * FROM user_settings WHERE user_id = ?
+        """, (user_id,)).fetchone()
 
-        return defaults
+        return dict(row) if row else settings_defaults()
+
     finally:
         db.close()
 
 
-@settings_bp.app_context_processor
-def inject_chatup_settings():
-    if not session.get("user_id"):
-        return {"settings": settings_defaults()}
+def get_device_hash():
+    raw_key = request.cookies.get(DEVICE_COOKIE)
 
-    try:
-        return {"settings": get_settings(session["user_id"])}
-    except Exception:
-        return {"settings": settings_defaults()}
-
-
-def device_hash(raw_key):
     if not raw_key:
         return None
+
     return hashlib.sha256(raw_key.encode("utf-8")).hexdigest()
 
 
 def wallpaper_folder():
     folder = os.path.join(
-        current_app.instance_path, "uploads", "wallpapers"
+        current_app.instance_path,
+        "uploads",
+        "wallpapers"
     )
     os.makedirs(folder, exist_ok=True)
     return folder
 
 
-def get_user_wallpaper(user_id):
+def delete_wallpaper(filename):
+    if not filename:
+        return
+
+    path = os.path.join(wallpaper_folder(), filename)
+
+    if os.path.isfile(path):
+        try:
+            os.remove(path)
+        except OSError:
+            current_app.logger.exception("Could not delete wallpaper")
+
+
+def get_saved_accounts():
+    device_hash = get_device_hash()
+
+    if not device_hash:
+        return []
+
     db = get_db()
+
     try:
-        row = db.execute(
-            "SELECT wallpaper_filename FROM user_settings WHERE user_id = ?",
-            (user_id,)
-        ).fetchone()
-        return row["wallpaper_filename"] if row else None
+        return db.execute("""
+            SELECT
+                saved_accounts.id,
+                saved_accounts.user_id,
+                saved_accounts.created_at,
+                users.username,
+                users.display_name,
+                users.profile_picture
+            FROM saved_accounts
+            JOIN users ON users.id = saved_accounts.user_id
+            WHERE saved_accounts.device_hash = ?
+            ORDER BY saved_accounts.id DESC
+        """, (device_hash,)).fetchall()
+
     finally:
         db.close()
 
+
+@settings_bp.app_context_processor
+def inject_settings():
+    if not logged_in():
+        return {"settings": settings_defaults()}
+
+    try:
+        return {
+            "settings": get_user_settings(session["user_id"])
+        }
+    except Exception:
+        current_app.logger.exception("Could not load user settings")
+        return {"settings": settings_defaults()}
+
+
+# =====================================================
+# SETTINGS HOME
+# =====================================================
 
 @settings_bp.route("/settings")
 def settings_home():
     if not logged_in():
         return redirect(url_for("login"))
 
-    ensure_settings_tables()
-
-    raw_key = request.cookies.get(DEVICE_COOKIE)
-    new_cookie = not raw_key
-
-    if not raw_key:
-        raw_key = secrets.token_urlsafe(32)
-
-    hashed_key = device_hash(raw_key)
-
     db = get_db()
+
     try:
-        saved_accounts = db.execute("""
-            SELECT users.id, users.username, users.display_name,
-                   users.profile_picture
-            FROM saved_accounts
-            JOIN users ON users.id = saved_accounts.user_id
-            WHERE saved_accounts.device_hash = ?
-            ORDER BY saved_accounts.created_at DESC
-        """, (hashed_key,)).fetchall()
+        user = db.execute("""
+            SELECT id, username, email, display_name, profile_picture
+            FROM users
+            WHERE id = ?
+        """, (session["user_id"],)).fetchone()
     finally:
         db.close()
 
-    response = make_response(render_template(
+    if not user:
+        session.clear()
+        return redirect(url_for("login"))
+
+    return render_template(
         "settings.html",
-        saved_accounts=saved_accounts
-    ))
+        user=user,
+        settings=get_user_settings(session["user_id"]),
+        saved_accounts=get_saved_accounts()
+    )
 
-    if new_cookie:
-        response.set_cookie(
-            DEVICE_COOKIE,
-            raw_key,
-            max_age=60 * 60 * 24 * 365,
-            httponly=True,
-            secure=bool(os.environ.get("RENDER")),
-            samesite="Lax"
-        )
 
-    return response
-
+# =====================================================
+# CHAT AND NOTIFICATION PREFERENCES
+# =====================================================
 
 @settings_bp.route("/settings/preferences", methods=["POST"])
-def save_preferences():
+def update_preferences():
     if not logged_in():
         return redirect(url_for("login"))
 
-    user_id = session["user_id"]
+    enter_to_send = int(
+        request.form.get("enter_to_send") == "on"
+    )
 
-    values = {
-        "enter_to_send": int("enter_to_send" in request.form),
-        "message_notifications": int("message_notifications" in request.form),
-        "call_notifications": int("call_notifications" in request.form),
-        "notification_preview": int("notification_preview" in request.form),
-    }
+    message_notifications = int(
+        request.form.get("message_notifications") == "on"
+    )
+
+    call_notifications = int(
+        request.form.get("call_notifications") == "on"
+    )
+
+    notification_preview = int(
+        request.form.get("notification_preview") == "on"
+    )
 
     db = get_db()
+
     try:
         db.execute("""
-            INSERT INTO user_settings (
-                user_id, enter_to_send, message_notifications,
-                call_notifications, notification_preview
-            )
-            VALUES (?, ?, ?, ?, ?)
-            ON CONFLICT(user_id) DO UPDATE SET
-                enter_to_send = excluded.enter_to_send,
-                message_notifications = excluded.message_notifications,
-                call_notifications = excluded.call_notifications,
-                notification_preview = excluded.notification_preview
+            INSERT OR IGNORE INTO user_settings (user_id)
+            VALUES (?)
+        """, (session["user_id"],))
+
+        db.execute("""
+            UPDATE user_settings
+            SET enter_to_send = ?,
+                message_notifications = ?,
+                call_notifications = ?,
+                notification_preview = ?
+            WHERE user_id = ?
         """, (
-            user_id,
-            values["enter_to_send"],
-            values["message_notifications"],
-            values["call_notifications"],
-            values["notification_preview"],
+            enter_to_send,
+            message_notifications,
+            call_notifications,
+            notification_preview,
+            session["user_id"]
         ))
+
         db.commit()
+        flash("Your preferences have been saved.")
+
+    except Exception:
+        db.rollback()
+        current_app.logger.exception("Preference update failed")
+        flash("Could not save your preferences.")
+
     finally:
         db.close()
 
-    flash("Your preferences have been saved.", "success")
     return redirect(url_for("settings.settings_home"))
 
+
+# =====================================================
+# CHANGE PASSWORD
+# =====================================================
 
 @settings_bp.route("/settings/password", methods=["POST"])
 def change_password():
@@ -244,132 +286,223 @@ def change_password():
     confirm_password = request.form.get("confirm_password", "")
 
     db = get_db()
-    try:
-        user = db.execute(
-            "SELECT password FROM users WHERE id = ?",
-            (session["user_id"],)
-        ).fetchone()
 
-        if not user or not check_password_hash(
-            user["password"], current_password
-        ):
-            flash("Your current password is incorrect.", "error")
+    try:
+        user = db.execute("""
+            SELECT password FROM users WHERE id = ?
+        """, (session["user_id"],)).fetchone()
+
+        if not user:
+            session.clear()
+            return redirect(url_for("login"))
+
+        if not check_password_hash(user["password"], current_password):
+            flash("Your current password is incorrect.")
             return redirect(url_for("settings.settings_home"))
 
         if len(new_password) < 8:
-            flash("Your new password must be at least 8 characters.", "error")
+            flash("Your new password must contain at least 8 characters.")
             return redirect(url_for("settings.settings_home"))
 
         if new_password != confirm_password:
-            flash("The new passwords do not match.", "error")
+            flash("The new passwords do not match.")
             return redirect(url_for("settings.settings_home"))
 
-        db.execute(
-            "UPDATE users SET password = ? WHERE id = ?",
-            (generate_password_hash(new_password), session["user_id"])
-        )
+        db.execute("""
+            UPDATE users
+            SET password = ?
+            WHERE id = ?
+        """, (
+            generate_password_hash(new_password),
+            session["user_id"]
+        ))
+
         db.commit()
+        flash("Your password has been changed.")
+
+    except Exception:
+        db.rollback()
+        current_app.logger.exception("Password update failed")
+        flash("Could not change your password.")
+
     finally:
         db.close()
 
-    flash("Your password has been changed.", "success")
     return redirect(url_for("settings.settings_home"))
 
+
+# =====================================================
+# CHANGE CHAT WALLPAPER
+# =====================================================
 
 @settings_bp.route("/settings/wallpaper", methods=["POST"])
 def upload_wallpaper():
     if not logged_in():
         return redirect(url_for("login"))
 
-    file = request.files.get("wallpaper")
+    upload = request.files.get("wallpaper")
 
-    if not file or not file.filename:
-        flash("Choose an image first.", "error")
+    if not upload or not upload.filename:
+        flash("Choose a wallpaper image first.")
         return redirect(url_for("settings.settings_home"))
 
-    filename = secure_filename(file.filename)
-    if "." not in filename:
-        flash("That image file is not supported.", "error")
+    original = secure_filename(upload.filename)
+
+    if not original:
+        flash("Invalid filename.")
         return redirect(url_for("settings.settings_home"))
 
-    extension = filename.rsplit(".", 1)[1].lower()
+    extension = os.path.splitext(original)[1].lower().lstrip(".")
+
     if extension not in WALLPAPER_EXTENSIONS:
-        flash("Use JPG, PNG or WEBP images.", "error")
+        flash("Wallpaper must be JPG, JPEG, PNG or WEBP.")
         return redirect(url_for("settings.settings_home"))
 
-    user_id = session["user_id"]
-    new_filename = f"user_{user_id}_{secrets.token_hex(12)}.{extension}"
     folder = wallpaper_folder()
-    file.save(os.path.join(folder, new_filename))
 
-    db = get_db()
+    filename = (
+        str(session["user_id"]) + "_" +
+        secrets.token_hex(16) + "." + extension
+    )
+
+    path = os.path.join(folder, filename)
+
     try:
-        old_row = db.execute(
-            "SELECT wallpaper_filename FROM user_settings WHERE user_id = ?",
-            (user_id,)
-        ).fetchone()
+        upload.save(path)
 
-        old_filename = old_row["wallpaper_filename"] if old_row else None
+        if not os.path.isfile(path) or os.path.getsize(path) == 0:
+            if os.path.exists(path):
+                os.remove(path)
 
-        db.execute("""
-            INSERT INTO user_settings (user_id, wallpaper_filename)
-            VALUES (?, ?)
-            ON CONFLICT(user_id) DO UPDATE SET
-                wallpaper_filename = excluded.wallpaper_filename
-        """, (user_id, new_filename))
-        db.commit()
-    finally:
-        db.close()
+            flash("The uploaded wallpaper is empty.")
+            return redirect(url_for("settings.settings_home"))
 
-    if old_filename and old_filename != new_filename:
-        old_path = os.path.join(folder, old_filename)
-        if os.path.isfile(old_path):
-            os.remove(old_path)
+        db = get_db()
 
-    flash("Chat wallpaper updated.", "success")
+        try:
+            db.execute("""
+                INSERT OR IGNORE INTO user_settings (user_id)
+                VALUES (?)
+            """, (session["user_id"],))
+
+            old = db.execute("""
+                SELECT wallpaper_filename
+                FROM user_settings
+                WHERE user_id = ?
+            """, (session["user_id"],)).fetchone()
+
+            old_filename = old["wallpaper_filename"] if old else None
+
+            db.execute("""
+                UPDATE user_settings
+                SET wallpaper_filename = ?
+                WHERE user_id = ?
+            """, (filename, session["user_id"]))
+
+            db.commit()
+
+            if old_filename and old_filename != filename:
+                delete_wallpaper(old_filename)
+
+            flash("Chat wallpaper updated.")
+
+        except Exception:
+            db.rollback()
+            if os.path.exists(path):
+                os.remove(path)
+
+            current_app.logger.exception("Wallpaper database update failed")
+            flash("Could not save your wallpaper.")
+
+        finally:
+            db.close()
+
+    except Exception:
+        current_app.logger.exception("Wallpaper upload failed")
+        if os.path.exists(path):
+            os.remove(path)
+
+        flash("Could not upload wallpaper.")
+
     return redirect(url_for("settings.settings_home"))
 
+
+# =====================================================
+# REMOVE WALLPAPER
+# =====================================================
 
 @settings_bp.route("/settings/wallpaper/remove", methods=["POST"])
 def remove_wallpaper():
     if not logged_in():
         return redirect(url_for("login"))
 
-    user_id = session["user_id"]
-    old_filename = get_user_wallpaper(user_id)
-
     db = get_db()
+    old_filename = None
+
     try:
+        row = db.execute("""
+            SELECT wallpaper_filename
+            FROM user_settings
+            WHERE user_id = ?
+        """, (session["user_id"],)).fetchone()
+
+        if row:
+            old_filename = row["wallpaper_filename"]
+
         db.execute("""
-            INSERT INTO user_settings (user_id, wallpaper_filename)
-            VALUES (?, NULL)
-            ON CONFLICT(user_id) DO UPDATE SET
-                wallpaper_filename = NULL
-        """, (user_id,))
+            UPDATE user_settings
+            SET wallpaper_filename = NULL
+            WHERE user_id = ?
+        """, (session["user_id"],))
+
         db.commit()
+
+        delete_wallpaper(old_filename)
+        flash("Chat wallpaper removed.")
+
+    except Exception:
+        db.rollback()
+        current_app.logger.exception("Wallpaper removal failed")
+        flash("Could not remove wallpaper.")
+
     finally:
         db.close()
 
-    if old_filename:
-        path = os.path.join(wallpaper_folder(), old_filename)
-        if os.path.isfile(path):
-            os.remove(path)
-
-    flash("Chat wallpaper removed.", "success")
     return redirect(url_for("settings.settings_home"))
 
 
+# =====================================================
+# SECURE WALLPAPER VIEW
+# =====================================================
+
 @settings_bp.route("/settings/wallpaper/<filename>")
-def serve_wallpaper(filename):
+def view_wallpaper(filename):
     if not logged_in():
-        abort(403)
+        return redirect(url_for("login"))
 
-    expected = get_user_wallpaper(session["user_id"])
-    if not expected or filename != expected:
-        abort(404)
+    db = get_db()
 
-    return send_from_directory(wallpaper_folder(), filename)
+    try:
+        row = db.execute("""
+            SELECT wallpaper_filename
+            FROM user_settings
+            WHERE user_id = ?
+        """, (session["user_id"],)).fetchone()
 
+        if not row or row["wallpaper_filename"] != filename:
+            abort(404)
+
+    finally:
+        db.close()
+
+    response = send_from_directory(wallpaper_folder(), filename)
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
+
+
+# =====================================================
+# SAVE CURRENT ACCOUNT ON THIS DEVICE
+# =====================================================
 
 @settings_bp.route("/settings/accounts/save", methods=["POST"])
 def save_current_account():
@@ -377,105 +510,140 @@ def save_current_account():
         return redirect(url_for("login"))
 
     password = request.form.get("password", "")
-    user_id = session["user_id"]
 
     db = get_db()
+
     try:
-        user = db.execute(
-            "SELECT password FROM users WHERE id = ?",
-            (user_id,)
-        ).fetchone()
+        user = db.execute("""
+            SELECT password FROM users WHERE id = ?
+        """, (session["user_id"],)).fetchone()
 
         if not user or not check_password_hash(user["password"], password):
-            flash("Password confirmation failed. Account not saved.", "error")
+            flash("Password is incorrect. Account was not saved.")
             return redirect(url_for("settings.settings_home"))
 
-        raw_key = request.cookies.get(DEVICE_COOKIE)
-        new_cookie = not raw_key
-
-        if not raw_key:
-            raw_key = secrets.token_urlsafe(32)
-
-        hashed_key = device_hash(raw_key)
-
-        db.execute("""
-            INSERT OR IGNORE INTO saved_accounts (device_hash, user_id)
-            VALUES (?, ?)
-        """, (hashed_key, user_id))
-        db.commit()
     finally:
         db.close()
 
-    response = make_response(redirect(url_for("settings.settings_home")))
+    raw_key = request.cookies.get(DEVICE_COOKIE)
 
-    if new_cookie:
-        response.set_cookie(
-            DEVICE_COOKIE,
-            raw_key,
-            max_age=60 * 60 * 24 * 365,
-            httponly=True,
-            secure=bool(os.environ.get("RENDER")),
-            samesite="Lax"
-        )
+    if not raw_key:
+        raw_key = secrets.token_urlsafe(32)
 
-    flash("This account is saved on this device.", "success")
+    device_hash = hashlib.sha256(
+        raw_key.encode("utf-8")
+    ).hexdigest()
+
+    db = get_db()
+
+    try:
+        db.execute("""
+            INSERT OR IGNORE INTO saved_accounts
+            (device_hash, user_id)
+            VALUES (?, ?)
+        """, (device_hash, session["user_id"]))
+
+        db.commit()
+        flash("This account has been saved on this device.")
+
+    except Exception:
+        db.rollback()
+        current_app.logger.exception("Save account failed")
+        flash("Could not save this account.")
+
+    finally:
+        db.close()
+
+    response = make_response(
+        redirect(url_for("settings.settings_home"))
+    )
+
+    response.set_cookie(
+        DEVICE_COOKIE,
+        raw_key,
+        max_age=60 * 60 * 24 * 365,
+        httponly=True,
+        secure=bool(os.environ.get("RENDER")),
+        samesite="Lax"
+    )
+
     return response
 
 
-@settings_bp.route("/settings/accounts/switch/<int:account_id>", methods=["POST"])
+# =====================================================
+# SWITCH SAVED ACCOUNT
+# =====================================================
+
+@settings_bp.route(
+    "/settings/accounts/switch/<int:account_id>",
+    methods=["POST"]
+)
 def switch_saved_account(account_id):
-    if not logged_in():
-        return redirect(url_for("login"))
+    device_hash = get_device_hash()
 
-    raw_key = request.cookies.get(DEVICE_COOKIE)
-    hashed_key = device_hash(raw_key)
-
-    if not hashed_key:
-        flash("No saved accounts were found on this device.", "error")
+    if not device_hash:
+        flash("No saved accounts were found on this device.")
         return redirect(url_for("settings.settings_home"))
 
     db = get_db()
+
     try:
-        user = db.execute("""
+        account = db.execute("""
             SELECT users.id, users.username
             FROM saved_accounts
             JOIN users ON users.id = saved_accounts.user_id
-            WHERE saved_accounts.device_hash = ?
-              AND users.id = ?
-        """, (hashed_key, account_id)).fetchone()
+            WHERE saved_accounts.id = ?
+            AND saved_accounts.device_hash = ?
+        """, (account_id, device_hash)).fetchone()
+
+        if not account:
+            flash("This saved account is unavailable.")
+            return redirect(url_for("settings.settings_home"))
+
+        session.clear()
+        session["user_id"] = account["id"]
+        session["username"] = account["username"]
+
+        flash("Account switched.")
+
     finally:
         db.close()
 
-    if not user:
-        abort(403)
-
-    session.clear()
-    session["user_id"] = user["id"]
-    session["username"] = user["username"]
-
-    flash("Account switched.", "success")
-    return redirect(url_for("settings.settings_home"))
+    return redirect(url_for("home"))
 
 
-@settings_bp.route("/settings/accounts/remove/<int:account_id>", methods=["POST"])
+# =====================================================
+# REMOVE SAVED ACCOUNT
+# =====================================================
+
+@settings_bp.route(
+    "/settings/accounts/remove/<int:account_id>",
+    methods=["POST"]
+)
 def remove_saved_account(account_id):
-    if not logged_in():
-        return redirect(url_for("login"))
+    device_hash = get_device_hash()
 
-    hashed_key = device_hash(request.cookies.get(DEVICE_COOKIE))
-
-    if not hashed_key:
+    if not device_hash:
+        flash("No saved accounts were found on this device.")
         return redirect(url_for("settings.settings_home"))
 
     db = get_db()
+
     try:
         db.execute("""
             DELETE FROM saved_accounts
-            WHERE device_hash = ? AND user_id = ?
-        """, (hashed_key, account_id))
+            WHERE id = ? AND device_hash = ?
+        """, (account_id, device_hash))
+
         db.commit()
+        flash("Saved account removed from this device.")
+
+    except Exception:
+        db.rollback()
+        current_app.logger.exception("Remove saved account failed")
+        flash("Could not remove the saved account.")
+
     finally:
         db.close()
 
-    flash("Saved account removed from this device.", "success")
     return redirect(url_for("settings.settings_home"))
