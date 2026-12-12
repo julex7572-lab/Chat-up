@@ -16,9 +16,7 @@
     background:
         radial-gradient(ellipse at 50% 120%, #00e67624, transparent 60%),
         linear-gradient(135deg, #061b10, #03130b 65%, #06351b);
-    box-shadow:
-        0 -5px 25px rgba(0, 230, 118, .07),
-        0 8px 25px #0008;
+    box-shadow: 0 -5px 25px rgba(0, 230, 118, .07), 0 8px 25px #0008;
     backdrop-filter: blur(18px);
     -webkit-backdrop-filter: blur(18px);
 }
@@ -123,6 +121,12 @@
        class="{% if request.endpoint in ['calls', 'call_select'] %}active{% endif %}">
         <span class="nav-icon">♧</span>
         <span>Calls</span>
+    </a>
+
+    <a href="{{ url_for('settings.settings_home') }}"
+       class="{% if request.endpoint and request.endpoint.startswith('settings.') %}active{% endif %}">
+        <span class="nav-icon">⚙</span>
+        <span>Settings</span>
     </a>
 
 </nav>
