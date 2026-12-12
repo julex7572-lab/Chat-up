@@ -1,3 +1,4 @@
+
 import os
 import re
 import secrets
@@ -13,6 +14,7 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
 
 from database import get_db, create_tables
+from settings_routes import settings_bp
 
 
 # =====================================================
@@ -159,6 +161,9 @@ def run_chatup_migrations():
 
 
 run_chatup_migrations()
+
+# Register Settings only after the main database tables exist.
+app.register_blueprint(settings_bp)
 
 
 # =====================================================
@@ -2009,4 +2014,4 @@ if __name__ == "__main__":
         host="0.0.0.0",
         port=int(os.environ.get("PORT", 5000)),
         debug=False
-        )
+    )
