@@ -8,16 +8,13 @@
 
 <style>
 *{box-sizing:border-box}
-
 :root{
     --bg:#03130b;
     --panel:#092719;
-    --panel2:#0d321e;
     --green:#00e676;
     --muted:#a8c5b3;
     --border:#19472d;
 }
-
 body{
     margin:0;
     background:var(--bg);
@@ -25,7 +22,6 @@ body{
     font-family:Arial,sans-serif;
     min-height:100vh;
 }
-
 header{
     background:#052b15;
     padding:17px;
@@ -34,31 +30,23 @@ header{
     gap:14px;
     border-bottom:1px solid var(--border);
 }
-
 .back{
     color:var(--green);
     text-decoration:none;
     font-size:26px;
 }
-
-header h2{
-    margin:0;
-    font-size:20px;
-}
-
+header h2{margin:0;font-size:20px}
 .container{
     max-width:650px;
     margin:auto;
     padding:18px 14px 40px;
 }
-
 .section-title{
     color:var(--green);
     font-size:15px;
     font-weight:bold;
     margin:24px 0 10px;
 }
-
 .card{
     background:var(--panel);
     border:1px solid var(--border);
@@ -66,19 +54,13 @@ header h2{
     padding:16px;
     margin-bottom:12px;
 }
-
-.card h3{
-    margin:0 0 7px;
-    font-size:16px;
-}
-
+.card h3{margin:0 0 7px;font-size:16px}
 .description{
     color:var(--muted);
     font-size:13px;
     line-height:1.5;
     margin:0 0 14px;
 }
-
 .link-row{
     display:flex;
     align-items:center;
@@ -89,26 +71,15 @@ header h2{
     color:white;
     text-decoration:none;
 }
-
-.link-row:last-child{
-    border-bottom:none;
-}
-
-.link-row span:last-child{
-    color:var(--green);
-    font-size:20px;
-}
-
+.link-row:last-child{border-bottom:none}
+.link-row span:last-child{color:var(--green);font-size:20px}
 label{
     display:block;
     font-size:14px;
     margin:13px 0 7px;
     color:#e5f5eb;
 }
-
-input[type="text"],
-input[type="password"],
-input[type="file"]{
+input[type="password"],input[type="file"]{
     width:100%;
     padding:13px;
     border:1px solid #245438;
@@ -118,17 +89,12 @@ input[type="file"]{
     outline:none;
     font-size:14px;
 }
-
-input:focus{
-    border-color:var(--green);
-}
-
+input:focus{border-color:var(--green)}
 input[type="checkbox"]{
     width:19px;
     height:19px;
     accent-color:var(--green);
 }
-
 .setting-row{
     display:flex;
     align-items:center;
@@ -137,16 +103,8 @@ input[type="checkbox"]{
     padding:13px 0;
     border-bottom:1px solid var(--border);
 }
-
-.setting-row:last-child{
-    border-bottom:none;
-}
-
-.setting-row strong{
-    display:block;
-    font-size:14px;
-}
-
+.setting-row:last-child{border-bottom:none}
+.setting-row strong{display:block;font-size:14px}
 .setting-row small{
     display:block;
     color:var(--muted);
@@ -154,7 +112,6 @@ input[type="checkbox"]{
     margin-top:5px;
     line-height:1.4;
 }
-
 button{
     border:none;
     background:#00c853;
@@ -165,36 +122,14 @@ button{
     cursor:pointer;
     font-size:14px;
 }
-
-button:hover{
-    background:var(--green);
-}
-
-.button-secondary{
-    background:#26352c;
-    color:white;
-}
-
-.button-secondary:hover{
-    background:#394b40;
-}
-
-.button-danger{
-    background:#8b2525;
-    color:white;
-}
-
-.button-danger:hover{
-    background:#b83232;
-}
-
+.button-secondary{background:#26352c;color:white}
+.button-danger{background:#8b2525;color:white}
 .button-row{
     display:flex;
     flex-wrap:wrap;
     gap:9px;
     margin-top:15px;
 }
-
 .flash-message{
     background:#10251a;
     border:1px solid #245438;
@@ -203,9 +138,7 @@ button:hover{
     border-radius:10px;
     margin-bottom:10px;
     font-size:14px;
-    line-height:1.5;
 }
-
 .wallpaper-preview{
     width:100%;
     max-height:220px;
@@ -214,23 +147,16 @@ button:hover{
     margin-top:12px;
     border:1px solid var(--border);
 }
-
 .note{
     color:var(--muted);
     font-size:12px;
     line-height:1.5;
     margin-top:10px;
 }
-
-@media(max-width:380px){
-    .container{padding:14px 10px 30px}
-    .card{padding:13px}
-}
 </style>
 </head>
 
 <body>
-
 <header>
     <a class="back" href="{{ url_for('home') }}">&#8592;</a>
     <h2>Settings</h2>
@@ -238,247 +164,159 @@ button:hover{
 
 <main class="container">
 
-    {% with messages = get_flashed_messages() %}
-        {% if messages %}
-            {% for message in messages %}
-                <div class="flash-message">{{ message }}</div>
-            {% endfor %}
-        {% endif %}
-    {% endwith %}
+{% with messages = get_flashed_messages() %}
+{% if messages %}
+{% for message in messages %}
+<div class="flash-message">{{ message }}</div>
+{% endfor %}
+{% endif %}
+{% endwith %}
 
-    <div class="section-title">ACCOUNT</div>
+<div class="section-title">ACCOUNT</div>
+<div class="card">
+    <a class="link-row" href="{{ url_for('profile') }}">
+        <span>Profile</span><span>&rsaquo;</span>
+    </a>
+    <a class="link-row" href="{{ url_for('privacy') }}">
+        <span>Privacy</span><span>&rsaquo;</span>
+    </a>
+</div>
 
-    <div class="card">
-        <a class="link-row" href="{{ url_for('profile') }}">
-            <span>Profile</span>
-            <span>&rsaquo;</span>
-        </a>
+<div class="section-title">CHATS</div>
+<div class="card">
+    <h3>Chat preferences</h3>
+    <p class="description">Manage your message input and chat wallpaper.</p>
 
-        <a class="link-row" href="{{ url_for('privacy') }}">
-            <span>Privacy</span>
-            <span>&rsaquo;</span>
-        </a>
-    </div>
+    <form method="POST"
+          action="{{ url_for('settings.settings_home') }}"
+          enctype="multipart/form-data">
 
-    <div class="section-title">CHATS</div>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="section" value="chats">
 
-    <div class="card">
-        <h3>Chat preferences</h3>
-        <p class="description">
-            Manage your message input and chat wallpaper.
-        </p>
-
-        <form method="POST"
-              action="{{ url_for('settings.settings_home') }}"
-              enctype="multipart/form-data">
-
-            <input type="hidden"
-                   name="csrf_token"
-                   value="{{ csrf_token() }}">
-
-            <input type="hidden"
-                   name="section"
-                   value="chats">
-
-            <div class="setting-row">
-                <div>
-                    <strong>Enter to send</strong>
-                    <small>
-                        Use the Enter key to send messages.
-                    </small>
-                </div>
-
-                <input type="checkbox"
-                       name="enter_to_send"
-                       value="1"
-                       {% if settings.get('enter_to_send') %}checked{% endif %}>
+        <div class="setting-row">
+            <div>
+                <strong>Enter to send</strong>
+                <small>Use the Enter key to send messages.</small>
             </div>
-
-            <label for="wallpaper">Chat wallpaper</label>
-
-            <input type="file"
-                   id="wallpaper"
-                   name="wallpaper"
-                   accept=".jpg,.jpeg,.png,.webp,.gif">
-
-            {% if settings.get('wallpaper_filename') %}
-                <img
-                    class="wallpaper-preview"
-                    src="{{ url_for('settings.settings_wallpaper', filename=settings.get('wallpaper_filename')) }}"
-                    alt="Current chat wallpaper">
-
-                <div class="button-row">
-                    <button type="submit">Save chat settings</button>
-                </div>
-            {% else %}
-                <div class="button-row">
-                    <button type="submit">Save chat settings</button>
-                </div>
-            {% endif %}
-
-            <p class="note">
-                Supported wallpaper formats: JPG, PNG, WEBP and GIF.
-            </p>
-        </form>
-
-        {% if settings.get('wallpaper_filename') %}
-            <form method="POST"
-                  action="{{ url_for('settings.settings_home') }}"
-                  onsubmit="return confirm('Remove your chat wallpaper?');">
-
-                <input type="hidden"
-                       name="csrf_token"
-                       value="{{ csrf_token() }}">
-
-                <input type="hidden"
-                       name="section"
-                       value="remove_wallpaper">
-
-                <div class="button-row">
-                    <button class="button-danger" type="submit">
-                        Remove wallpaper
-                    </button>
-                </div>
-            </form>
-        {% endif %}
-    </div>
-
-    <div class="section-title">NOTIFICATIONS</div>
-
-    <div class="card">
-        <h3>Notification preferences</h3>
-        <p class="description">
-            Choose which notifications ChatUp should display.
-        </p>
-
-        <form method="POST"
-              action="{{ url_for('settings.settings_home') }}">
-
-            <input type="hidden"
-                   name="csrf_token"
-                   value="{{ csrf_token() }}">
-
-            <input type="hidden"
-                   name="section"
-                   value="notifications">
-
-            <div class="setting-row">
-                <div>
-                    <strong>Message notifications</strong>
-                    <small>Receive notifications for new messages.</small>
-                </div>
-
-                <input type="checkbox"
-                       name="message_notifications"
-                       value="1"
-                       {% if settings.get('message_notifications', 1) %}checked{% endif %}>
-            </div>
-
-            <div class="setting-row">
-                <div>
-                    <strong>Call notifications</strong>
-                    <small>Receive notifications for incoming calls.</small>
-                </div>
-
-                <input type="checkbox"
-                       name="call_notifications"
-                       value="1"
-                       {% if settings.get('call_notifications', 1) %}checked{% endif %}>
-            </div>
-
-            <div class="setting-row">
-                <div>
-                    <strong>Notification previews</strong>
-                    <small>Show message previews in notifications.</small>
-                </div>
-
-                <input type="checkbox"
-                       name="notification_preview"
-                       value="1"
-                       {% if settings.get('notification_preview', 1) %}checked{% endif %}>
-            </div>
-
-            <div class="button-row">
-                <button type="submit">Save notifications</button>
-            </div>
-        </form>
-    </div>
-
-    <div class="section-title">SECURITY</div>
-
-    <div class="card">
-        <h3>Change password</h3>
-        <p class="description">
-            Enter your current password and choose a new password.
-        </p>
-
-        <form method="POST"
-              action="{{ url_for('settings.settings_home') }}">
-
-            <input type="hidden"
-                   name="csrf_token"
-                   value="{{ csrf_token() }}">
-
-            <input type="hidden"
-                   name="section"
-                   value="security">
-
-            <label for="current_password">Current password</label>
-            <input type="password"
-                   id="current_password"
-                   name="current_password"
-                   autocomplete="current-password"
-                   required>
-
-            <label for="new_password">New password</label>
-            <input type="password"
-                   id="new_password"
-                   name="new_password"
-                   minlength="8"
-                   autocomplete="new-password"
-                   required>
-
-            <label for="confirm_password">Confirm new password</label>
-            <input type="password"
-                   id="confirm_password"
-                   name="confirm_password"
-                   minlength="8"
-                   autocomplete="new-password"
-                   required>
-
-            <p class="note">
-                Your new password must contain at least 8 characters.
-            </p>
-
-            <div class="button-row">
-                <button type="submit">Change password</button>
-            </div>
-        </form>
-    </div>
-
-    <div class="section-title">HELP & ABOUT</div>
-
-    <div class="card">
-        <div class="link-row">
-            <span>ChatUp</span>
-            <span>Version 1.0</span>
+            <input type="checkbox" name="enter_to_send" value="on"
+                   {% if settings.get('enter_to_send') %}checked{% endif %}>
         </div>
 
-        <p class="note">
-            ChatUp - Stay connected with the people who matter.
-        </p>
-    </div>
+        <label for="wallpaper">Chat wallpaper</label>
+        <input type="file" id="wallpaper" name="wallpaper"
+               accept=".jpg,.jpeg,.png,.webp,.gif">
 
-    <div class="button-row">
-        <a href="{{ url_for('home') }}"
-           style="text-decoration:none">
-            <button type="button" class="button-secondary">
-                Back to ChatUp
-            </button>
-        </a>
+        {% if settings.get('wallpaper_filename') %}
+        <img class="wallpaper-preview"
+             src="{{ url_for('settings.settings_wallpaper', filename=settings.get('wallpaper_filename')) }}"
+             alt="Current chat wallpaper">
+        {% endif %}
+
+        <div class="button-row">
+            <button type="submit">Save chat settings</button>
+        </div>
+        <p class="note">Supported formats: JPG, PNG, WEBP and GIF. Maximum 5 MB.</p>
+    </form>
+
+    {% if settings.get('wallpaper_filename') %}
+    <form method="POST"
+          action="{{ url_for('settings.settings_home') }}"
+          onsubmit="return confirm('Remove your chat wallpaper?');">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="section" value="remove_wallpaper">
+        <div class="button-row">
+            <button class="button-danger" type="submit">Remove wallpaper</button>
+        </div>
+    </form>
+    {% endif %}
+</div>
+
+<div class="section-title">NOTIFICATIONS</div>
+<div class="card">
+    <h3>Notification preferences</h3>
+    <p class="description">Choose which notifications ChatUp should display.</p>
+
+    <form method="POST" action="{{ url_for('settings.settings_home') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="section" value="notifications">
+
+        <div class="setting-row">
+            <div>
+                <strong>Message notifications</strong>
+                <small>Receive notifications for new messages.</small>
+            </div>
+            <input type="checkbox" name="message_notifications" value="on"
+                   {% if settings.get('message_notifications', 1) %}checked{% endif %}>
+        </div>
+
+        <div class="setting-row">
+            <div>
+                <strong>Call notifications</strong>
+                <small>Receive notifications for incoming calls.</small>
+            </div>
+            <input type="checkbox" name="call_notifications" value="on"
+                   {% if settings.get('call_notifications', 1) %}checked{% endif %}>
+        </div>
+
+        <div class="setting-row">
+            <div>
+                <strong>Notification previews</strong>
+                <small>Show message previews in notifications.</small>
+            </div>
+            <input type="checkbox" name="notification_preview" value="on"
+                   {% if settings.get('notification_preview', 1) %}checked{% endif %}>
+        </div>
+
+        <div class="button-row">
+            <button type="submit">Save notifications</button>
+        </div>
+    </form>
+</div>
+
+<div class="section-title">SECURITY</div>
+<div class="card">
+    <h3>Change password</h3>
+    <p class="description">Enter your current password and choose a new password.</p>
+
+    <form method="POST" action="{{ url_for('settings.settings_home') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="section" value="security">
+
+        <label for="current_password">Current password</label>
+        <input type="password" id="current_password" name="current_password"
+               autocomplete="current-password" required>
+
+        <label for="new_password">New password</label>
+        <input type="password" id="new_password" name="new_password"
+               minlength="8" autocomplete="new-password" required>
+
+        <label for="confirm_password">Confirm new password</label>
+        <input type="password" id="confirm_password" name="confirm_password"
+               minlength="8" autocomplete="new-password" required>
+
+        <p class="note">Your new password must contain at least 8 characters.</p>
+        <div class="button-row">
+            <button type="submit">Change password</button>
+        </div>
+    </form>
+</div>
+
+<div class="section-title">HELP & ABOUT</div>
+<div class="card">
+    <div class="link-row">
+        <span>ChatUp</span>
+        <span>Version 1.0</span>
     </div>
+    <p class="note">ChatUp - Stay connected with the people who matter.</p>
+</div>
+
+<div class="button-row">
+    <a href="{{ url_for('home') }}" style="text-decoration:none">
+        <button type="button" class="button-secondary">Back to ChatUp</button>
+    </a>
+</div>
 
 </main>
-
 </body>
 </html>
