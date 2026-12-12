@@ -32,11 +32,7 @@
     height: 55px;
     border-radius: 50%;
     border-top: 1px solid #00e67655;
-    background: linear-gradient(
-        180deg,
-        #00e67612,
-        transparent
-    );
+    background: linear-gradient(180deg, #00e67612, transparent);
     pointer-events: none;
 }
 
@@ -77,11 +73,7 @@
 
 .chatup-bottom-nav a.active .nav-icon {
     color: #00ff83;
-    background: radial-gradient(
-        circle,
-        #00e67630,
-        transparent 72%
-    );
+    background: radial-gradient(circle, #00e67630, transparent 72%);
     box-shadow: 0 0 17px #00e67655;
     transform: translateY(-2px);
 }
@@ -131,12 +123,6 @@
        class="{% if request.endpoint in ['calls', 'call_select'] %}active{% endif %}">
         <span class="nav-icon">♧</span>
         <span>Calls</span>
-    </a>
-
-    <a href="{{ url_for('privacy') }}"
-       class="{% if request.endpoint == 'privacy' %}active{% endif %}">
-        <span class="nav-icon">⚙</span>
-        <span>Settings</span>
     </a>
 
 </nav>
