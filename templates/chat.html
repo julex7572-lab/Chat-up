@@ -10,6 +10,8 @@
 
 <style>
 *{box-sizing:border-box}
+[hidden]{display:none!important}
+
 :root{
     --bg:#0b141a;--panel:#202c33;--panel2:#111b21;
     --green:#075e54;--accent:#00a884;
@@ -217,7 +219,7 @@ body.wallpaper-default .messages{background-color:#0b141a}
 <div class="messages{% if chat_wallpaper %} has-custom-wallpaper{% endif %}"
      id="messages"
      {% if chat_wallpaper %}
-     style="background-image:linear-gradient(#07111766,#07111766),url('{{ url_for('settings.wallpaper_file', filename=chat_wallpaper) }}')"
+     style="background-image:linear-gradient(#07111766,#07111766),url('{{ url_for('settings.settings_wallpaper', filename=chat_wallpaper) }}')"
      {% endif %}>
     <div class="date-divider"><span>Messages</span></div>
     {% for msg in messages %}
@@ -232,7 +234,7 @@ body.wallpaper-default .messages{background-color:#0b141a}
             {% endif %}
 
             {% if msg["view_once"] %}
-                {% if msg["sender_id"] == session["user_id"] %}
+                {% if msg["sender_id"] == session['user_id'] %}
                     {% if msg["viewed_at"] %}
                         <span class="opened-label">👁 View Once media · Opened</span>
                     {% else %}
@@ -419,7 +421,9 @@ const chatUpCsrfToken = {{ csrf_token()|tojson }};
 document.querySelectorAll('form[method="POST"]').forEach(function(form){
     if(!form.querySelector('input[name="csrf_token"]')){
         const token=document.createElement('input');
-        token.type='hidden';token.name='csrf_token';token.value=chatUpCsrfToken;
+        token.type='hidden';
+        token.name='csrf_token';
+        token.value=chatUpCsrfToken;
         form.appendChild(token);
     }
 });
@@ -431,8 +435,6 @@ document.querySelectorAll('form[method="POST"]').forEach(function(form){
 // RECIPIENT DETAILS
 const recipientId = {{ (recipient["id"] if recipient else none)|tojson }};
 const recipientName = {{ (recipient["username"] if recipient else "")|tojson }};
-
-// Read the saved Enter-to-send preference from app.py
 const enterToSend = {{ (settings.get('enter_to_send', false) if settings else false)|tojson }};
 
 const messagesBox=document.getElementById("messages");
@@ -445,9 +447,7 @@ if(messageInput){
         if(event.key==="Enter" && !event.shiftKey && enterToSend){
             event.preventDefault();
             const form=document.getElementById("messageForm");
-            if(form && messageInput.value.trim()){
-                form.requestSubmit();
-            }
+            if(form && messageInput.value.trim())form.requestSubmit();
         }
     });
 }
@@ -483,27 +483,34 @@ document.addEventListener("keydown",event=>{
 // THREE-DOT MENU
 const moreButton=document.getElementById("moreButton");
 const moreMenu=document.getElementById("moreMenu");
+
 function closeMoreMenu(){
     if(moreMenu)moreMenu.classList.remove("show");
     if(moreButton)moreButton.setAttribute("aria-expanded","false");
 }
+
 if(moreButton&&moreMenu){
     moreButton.addEventListener("click",event=>{
         event.stopPropagation();
         const isOpen=moreMenu.classList.toggle("show");
         moreButton.setAttribute("aria-expanded",String(isOpen));
     });
+
     moreMenu.addEventListener("click",event=>event.stopPropagation());
+
     document.addEventListener("click",event=>{
         if(!moreMenu.contains(event.target)&&event.target!==moreButton)closeMoreMenu();
     });
+
     document.addEventListener("keydown",event=>{
         if(event.key==="Escape")closeMoreMenu();
     });
+
     moreMenu.querySelectorAll("[data-action]").forEach(button=>{
         button.addEventListener("click",()=>{
             const action=button.dataset.action;
             closeMoreMenu();
+
             if(action==="contact"){
                 alert("Contact information\n\nUsername: "+recipientName);
             }else if(action==="media"){
@@ -514,22 +521,22 @@ if(moreButton&&moreMenu){
             }else if(action==="search"){
                 const searchText=prompt("Enter a word or phrase to search in this chat:");
                 if(!searchText||!messagesBox)return;
-                messagesBox.querySelectorAll(".message").forEach(message=>message.classList.remove("search-highlight"));
+
+                messagesBox.querySelectorAll(".message").forEach(message=>{
+                    message.classList.remove("search-highlight");
+                });
+
                 const matches=Array.from(messagesBox.querySelectorAll(".message")).filter(message=>
                     message.textContent.toLowerCase().includes(searchText.toLowerCase())
                 );
+
                 if(matches.length){
                     matches[0].classList.add("search-highlight");
                     matches[0].scrollIntoView({behavior:"smooth",block:"center"});
                     alert(matches.length+" matching message(s) found.");
-                }else alert("No matching messages found.");
-            }else if(action==="mute"){
-                const key="chatup_muted_"+recipientId;
-                const newMuted=localStorage.getItem(key)!=="true";
-                localStorage.setItem(key,String(newMuted));
-                const option=document.getElementById("muteOption");
-                if(option)option.textContent=newMuted?"🔕 Unmute notifications":"🔔 Mute notifications";
-                alert(newMuted?"This chat is marked as muted on this browser. Server notifications are not muted yet.":"This chat is no longer marked as muted on this browser.");
+                }else{
+                    alert("No matching messages found.");
+                }
             }else if(action==="disappearing"){
                 alert("Disappearing messages are not active yet.\n\nThis feature needs a secure server-side timer before messages can automatically expire.");
             }else if(action==="clear"){
@@ -539,9 +546,6 @@ if(moreButton&&moreMenu){
             }
         });
     });
-    const savedMute=localStorage.getItem("chatup_muted_"+recipientId);
-    const muteOption=document.getElementById("muteOption");
-    if(savedMute==="true"&&muteOption)muteOption.textContent="🔕 Unmute notifications";
 }
 
 // EMOJI AND ATTACHMENT MENUS
@@ -549,21 +553,27 @@ const attachButton=document.getElementById("attachButton");
 const attachmentMenu=document.getElementById("attachmentMenu");
 const emojiButton=document.getElementById("emojiButton");
 const emojiMenu=document.getElementById("emojiMenu");
+
 if(attachButton&&attachmentMenu&&emojiMenu){
     attachButton.addEventListener("click",()=>{
         attachmentMenu.classList.toggle("show");
         emojiMenu.classList.remove("show");
     });
 }
+
 if(emojiButton&&emojiMenu&&attachmentMenu){
     emojiButton.addEventListener("click",()=>{
         emojiMenu.classList.toggle("show");
         attachmentMenu.classList.remove("show");
     });
 }
+
 document.querySelectorAll(".emoji-choice").forEach(button=>{
     button.addEventListener("click",()=>{
-        if(messageInput){messageInput.value+=button.textContent;messageInput.focus();}
+        if(messageInput){
+            messageInput.value+=button.textContent;
+            messageInput.focus();
+        }
     });
 });
 
@@ -585,92 +595,191 @@ const documentForm=document.getElementById("documentForm");
 const videoForm=document.getElementById("videoForm");
 const viewOnceOption=document.getElementById("viewOnceOption");
 const viewOnceCheckbox=document.getElementById("viewOnceCheckbox");
+
 let pendingForm=null;
 let previewURL=null;
 
 function clearPreview(){
-    if(previewURL){URL.revokeObjectURL(previewURL);previewURL=null;}
+    if(previewURL){
+        URL.revokeObjectURL(previewURL);
+        previewURL=null;
+    }
+
     if(!previewPanel)return;
-    imagePreview.hidden=true;audioPreview.hidden=true;videoPreview.hidden=true;
-    imagePreview.removeAttribute("src");audioPreview.removeAttribute("src");videoPreview.removeAttribute("src");
-    videoPreview.load();audioPreview.load();
-    previewPanel.classList.remove("show");pendingForm=null;
-    [pictureInput,cameraInput,audioInput,documentInput,videoInput].filter(Boolean).forEach(input=>input.value="");
+
+    imagePreview.hidden=true;
+    audioPreview.hidden=true;
+    videoPreview.hidden=true;
+
+    imagePreview.removeAttribute("src");
+    audioPreview.removeAttribute("src");
+    videoPreview.removeAttribute("src");
+
+    videoPreview.load();
+    audioPreview.load();
+
+    previewPanel.classList.remove("show");
+    pendingForm=null;
+
+    [pictureInput,cameraInput,audioInput,documentInput,videoInput]
+        .filter(Boolean).forEach(input=>input.value="");
+
     if(viewOnceCheckbox)viewOnceCheckbox.checked=false;
     if(viewOnceOption)viewOnceOption.hidden=true;
+
     [mediaForm,videoForm].forEach(form=>{
         const field=form&&form.querySelector('input[name="view_once"]');
         if(field)field.value="";
     });
-    sendPreview.disabled=false;sendPreview.textContent="Send";
+
+    sendPreview.disabled=false;
+    sendPreview.textContent="Send";
 }
+
 function showFilePreview(file,type,form){
     if(!file||!previewPanel)return;
+
     if(previewURL)URL.revokeObjectURL(previewURL);
-    pendingForm=form;previewURL=URL.createObjectURL(file);
-    imagePreview.hidden=true;audioPreview.hidden=true;videoPreview.hidden=true;
+
+    pendingForm=form;
+    previewURL=URL.createObjectURL(file);
+
+    imagePreview.hidden=true;
+    audioPreview.hidden=true;
+    videoPreview.hidden=true;
+
     fileStatus.textContent=file.name;
+
     if(viewOnceCheckbox)viewOnceCheckbox.checked=false;
     if(viewOnceOption)viewOnceOption.hidden=!(type==="image"||type==="video");
-    if(type==="image"){imagePreview.src=previewURL;imagePreview.hidden=false;}
-    if(type==="audio"){audioPreview.src=previewURL;audioPreview.hidden=false;}
-    if(type==="video"){videoPreview.src=previewURL;videoPreview.hidden=false;}
-    if(type==="document")fileStatus.textContent="📄 "+file.name+" ("+(file.size/1024).toFixed(1)+" KB)";
+
+    if(type==="image"){
+        imagePreview.src=previewURL;
+        imagePreview.hidden=false;
+    }
+
+    if(type==="audio"){
+        audioPreview.src=previewURL;
+        audioPreview.hidden=false;
+    }
+
+    if(type==="video"){
+        videoPreview.src=previewURL;
+        videoPreview.hidden=false;
+    }
+
+    if(type==="document"){
+        fileStatus.textContent="📄 "+file.name+" ("+(file.size/1024).toFixed(1)+" KB)";
+    }
+
     previewPanel.classList.add("show");
+
     if(attachmentMenu)attachmentMenu.classList.remove("show");
-    sendPreview.disabled=false;sendPreview.textContent="Send";
+
+    sendPreview.disabled=false;
+    sendPreview.textContent="Send";
 }
-if(pictureInput)pictureInput.addEventListener("change",()=>{
-    if(pictureInput.files[0])showFilePreview(pictureInput.files[0],"image",mediaForm);
-});
-if(cameraInput)cameraInput.addEventListener("change",()=>{
-    if(!cameraInput.files[0]||!pictureInput)return;
-    const transfer=new DataTransfer();
-    transfer.items.add(cameraInput.files[0]);
-    pictureInput.files=transfer.files;
-    showFilePreview(pictureInput.files[0],"image",mediaForm);
-});
-if(audioInput)audioInput.addEventListener("change",()=>{
-    if(audioInput.files[0])showFilePreview(audioInput.files[0],"audio",mediaForm);
-});
-if(documentInput)documentInput.addEventListener("change",()=>{
-    if(documentInput.files[0])showFilePreview(documentInput.files[0],"document",documentForm);
-});
-if(videoInput)videoInput.addEventListener("change",()=>{
-    if(videoInput.files[0])showFilePreview(videoInput.files[0],"video",videoForm);
-});
-if(sendPreview)sendPreview.addEventListener("click",()=>{
-    if(!pendingForm)return;
-    const form=pendingForm;
-    const selectedFile=Array.from(form.querySelectorAll('input[type="file"]')).some(input=>input.files&&input.files.length>0);
-    if(!selectedFile){fileStatus.textContent="Please select the file again.";return;}
-    const viewOnceField=form.querySelector('input[name="view_once"]');
-    if(viewOnceField)viewOnceField.value=viewOnceCheckbox&&viewOnceCheckbox.checked?"on":"";
-    sendPreview.disabled=true;sendPreview.textContent="Sending...";
-    form.requestSubmit();
-});
+
+if(pictureInput){
+    pictureInput.addEventListener("change",()=>{
+        if(pictureInput.files[0])showFilePreview(pictureInput.files[0],"image",mediaForm);
+    });
+}
+
+if(cameraInput){
+    cameraInput.addEventListener("change",()=>{
+        if(!cameraInput.files[0]||!pictureInput)return;
+
+        const transfer=new DataTransfer();
+        transfer.items.add(cameraInput.files[0]);
+        pictureInput.files=transfer.files;
+
+        showFilePreview(pictureInput.files[0],"image",mediaForm);
+    });
+}
+
+if(audioInput){
+    audioInput.addEventListener("change",()=>{
+        if(audioInput.files[0])showFilePreview(audioInput.files[0],"audio",mediaForm);
+    });
+}
+
+if(documentInput){
+    documentInput.addEventListener("change",()=>{
+        if(documentInput.files[0])showFilePreview(documentInput.files[0],"document",documentForm);
+    });
+}
+
+if(videoInput){
+    videoInput.addEventListener("change",()=>{
+        if(videoInput.files[0])showFilePreview(videoInput.files[0],"video",videoForm);
+    });
+}
+
+if(sendPreview){
+    sendPreview.addEventListener("click",()=>{
+        if(!pendingForm)return;
+
+        const form=pendingForm;
+        const selectedFile=Array.from(form.querySelectorAll('input[type="file"]'))
+            .some(input=>input.files&&input.files.length>0);
+
+        if(!selectedFile){
+            fileStatus.textContent="Please select the file again.";
+            return;
+        }
+
+        const viewOnceField=form.querySelector('input[name="view_once"]');
+        if(viewOnceField){
+            viewOnceField.value=viewOnceCheckbox&&viewOnceCheckbox.checked?"on":"";
+        }
+
+        sendPreview.disabled=true;
+        sendPreview.textContent="Sending...";
+        form.requestSubmit();
+    });
+}
+
 if(cancelPreview)cancelPreview.addEventListener("click",clearPreview);
 
 // LOCATION SHARING
 const locationButton=document.getElementById("locationButton");
 const locationStatus=document.getElementById("locationStatus");
+
 if(locationButton){
     locationButton.addEventListener("click",()=>{
         attachmentMenu.classList.remove("show");
-        if(!navigator.geolocation){locationStatus.textContent="Location is not supported by this browser.";return;}
-        if(!window.isSecureContext){locationStatus.textContent="Location sharing requires a secure HTTPS connection.";return;}
-        locationButton.disabled=true;locationStatus.textContent="Waiting for location permission...";
+
+        if(!navigator.geolocation){
+            locationStatus.textContent="Location is not supported by this browser.";
+            return;
+        }
+
+        if(!window.isSecureContext){
+            locationStatus.textContent="Location sharing requires a secure HTTPS connection.";
+            return;
+        }
+
+        locationButton.disabled=true;
+        locationStatus.textContent="Waiting for location permission...";
+
         navigator.geolocation.getCurrentPosition(position=>{
             const latitude=position.coords.latitude;
             const longitude=position.coords.longitude;
             const mapURL="https://www.google.com/maps?q="+latitude+","+longitude;
+
             messageInput.value="📍 My location: "+mapURL;
             locationStatus.textContent="Location ready. Tap Send to share it.";
-            locationButton.disabled=false;messageInput.focus();
+            locationButton.disabled=false;
+            messageInput.focus();
         },error=>{
-            if(error.code===error.PERMISSION_DENIED)locationStatus.textContent="Location permission was denied.";
-            else if(error.code===error.TIMEOUT)locationStatus.textContent="Location request timed out. Try again.";
-            else locationStatus.textContent="Could not get your location. Try again.";
+            if(error.code===error.PERMISSION_DENIED){
+                locationStatus.textContent="Location permission was denied.";
+            }else if(error.code===error.TIMEOUT){
+                locationStatus.textContent="Location request timed out. Try again.";
+            }else{
+                locationStatus.textContent="Could not get your location. Try again.";
+            }
             locationButton.disabled=false;
         },{enableHighAccuracy:true,timeout:15000,maximumAge:0});
     });
@@ -682,42 +791,77 @@ const recordStatus=document.getElementById("recordStatus");
 const recordingPreview=document.getElementById("recordingPreview");
 const recordedVoice=document.getElementById("recordedVoice");
 const sendVoice=document.getElementById("sendVoice");
-let recorder=null,audioChunks=[],microphoneStream=null,recordingURL=null;
+
+let recorder=null;
+let audioChunks=[];
+let microphoneStream=null;
+let recordingURL=null;
 
 if(recordButton){
     recordButton.addEventListener("click",async()=>{
         if(!recorder||recorder.state==="inactive"){
             try{
                 if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){
-                    recordStatus.textContent="Voice recording is not supported in this browser.";return;
+                    recordStatus.textContent="Voice recording is not supported in this browser.";
+                    return;
                 }
+
                 microphoneStream=await navigator.mediaDevices.getUserMedia({audio:true});
                 audioChunks=[];
+
                 let mimeType="";
+
                 if(MediaRecorder.isTypeSupported("audio/webm"))mimeType="audio/webm";
                 else if(MediaRecorder.isTypeSupported("audio/ogg"))mimeType="audio/ogg";
                 else if(MediaRecorder.isTypeSupported("audio/mp4"))mimeType="audio/mp4";
+
                 recorder=new MediaRecorder(microphoneStream,mimeType?{mimeType}:{});
-                recorder.ondataavailable=event=>{if(event.data.size>0)audioChunks.push(event.data);};
+
+                recorder.ondataavailable=event=>{
+                    if(event.data.size>0)audioChunks.push(event.data);
+                };
+
                 recorder.onstop=()=>{
                     const blob=new Blob(audioChunks,{type:recorder.mimeType||"audio/webm"});
                     const extension=blob.type.includes("ogg")?"ogg":blob.type.includes("mp4")?"mp4":"webm";
                     const file=new File([blob],"voice-note."+extension,{type:blob.type});
-                    const transfer=new DataTransfer();transfer.items.add(file);recordedVoice.files=transfer.files;
+
+                    const transfer=new DataTransfer();
+                    transfer.items.add(file);
+                    recordedVoice.files=transfer.files;
+
                     if(recordingURL)URL.revokeObjectURL(recordingURL);
+
                     recordingURL=URL.createObjectURL(blob);
-                    recordingPreview.src=recordingURL;recordingPreview.hidden=false;
-                    sendVoice.hidden=false;recordStatus.textContent="Voice note ready. Listen before sending.";
+                    recordingPreview.src=recordingURL;
+                    recordingPreview.hidden=false;
+
+                    sendVoice.hidden=false;
+                    recordStatus.textContent="Voice note ready. Listen before sending.";
+
                     microphoneStream.getTracks().forEach(track=>track.stop());
-                    recordButton.textContent="↻";recordButton.classList.remove("recording");recordButton.title="Record again";
+
+                    recordButton.textContent="↻";
+                    recordButton.classList.remove("recording");
+                    recordButton.title="Record again";
                 };
+
                 recorder.start();
-                recordButton.textContent="■";recordButton.classList.add("recording");recordButton.title="Stop recording";
+
+                recordButton.textContent="■";
+                recordButton.classList.add("recording");
+                recordButton.title="Stop recording";
+
                 recordStatus.textContent="Recording voice note...";
-                recordingPreview.hidden=true;sendVoice.hidden=true;recordedVoice.value="";
-            }catch(error){recordStatus.textContent="Please allow microphone access and try again.";}
+                recordingPreview.hidden=true;
+                sendVoice.hidden=true;
+                recordedVoice.value="";
+            }catch(error){
+                recordStatus.textContent="Please allow microphone access and try again.";
+            }
         }else if(recorder.state==="recording"){
-            recorder.stop();recordStatus.textContent="Preparing voice note...";
+            recorder.stop();
+            recordStatus.textContent="Preparing voice note...";
         }
     });
 }
@@ -740,159 +884,380 @@ const endCallButton=document.getElementById("endCallButton");
 const muteCallButton=document.getElementById("muteCallButton");
 const cameraCallButton=document.getElementById("cameraCallButton");
 
-let socket=null,peerConnection=null,localStream=null,currentCallId=null,currentCallType=null;
-let isCaller=false,callInProgress=false,microphoneMuted=false,cameraDisabled=false,pendingCandidates=[];
-const rtcConfiguration={iceServers:[{urls:"stun:stun.l.google.com:19302"}]};
+let socket=null;
+let peerConnection=null;
+let localStream=null;
+let currentCallId=null;
+let currentCallType=null;
+let isCaller=false;
+let callInProgress=false;
+let microphoneMuted=false;
+let cameraDisabled=false;
+let pendingCandidates=[];
+
+const rtcConfiguration={
+    iceServers:[{urls:"stun:stun.l.google.com:19302"}]
+};
 
 function showCallScreen(name,status){
-    callScreen.classList.add("show");callName.textContent=name||"ChatUp Call";
-    callStatus.textContent=status||"Connecting...";callMessage.textContent="";
+    callScreen.classList.add("show");
+    callName.textContent=name||"ChatUp Call";
+    callStatus.textContent=status||"Connecting...";
+    callMessage.textContent="";
 }
+
 function hideCallScreen(){
-    callScreen.classList.remove("show");incomingActions.classList.remove("show");
-    activeCallControls.style.display="flex";callVideos.classList.remove("show");
+    callScreen.classList.remove("show");
+    incomingActions.classList.remove("show");
+    activeCallControls.style.display="flex";
+    callVideos.classList.remove("show");
 }
-function setCallStatus(status){callStatus.textContent=status;}
+
+function setCallStatus(status){
+    callStatus.textContent=status;
+}
+
 function stopLocalMedia(){
-    if(localStream){localStream.getTracks().forEach(track=>track.stop());localStream=null;}
-    localVideo.srcObject=null;remoteVideo.srcObject=null;
+    if(localStream){
+        localStream.getTracks().forEach(track=>track.stop());
+        localStream=null;
+    }
+
+    localVideo.srcObject=null;
+    remoteVideo.srcObject=null;
 }
+
 function closePeerConnection(){
     if(peerConnection){
-        peerConnection.onicecandidate=null;peerConnection.ontrack=null;
-        peerConnection.onconnectionstatechange=null;peerConnection.close();peerConnection=null;
+        peerConnection.onicecandidate=null;
+        peerConnection.ontrack=null;
+        peerConnection.onconnectionstatechange=null;
+        peerConnection.close();
+        peerConnection=null;
     }
+
     pendingCandidates=[];
 }
+
 function resetCall(){
-    closePeerConnection();stopLocalMedia();currentCallId=null;currentCallType=null;
-    isCaller=false;callInProgress=false;microphoneMuted=false;cameraDisabled=false;
-    muteCallButton.textContent="🎙️";cameraCallButton.textContent="📷";hideCallScreen();
+    closePeerConnection();
+    stopLocalMedia();
+
+    currentCallId=null;
+    currentCallType=null;
+    isCaller=false;
+    callInProgress=false;
+    microphoneMuted=false;
+    cameraDisabled=false;
+
+    muteCallButton.textContent="🎙️";
+    cameraCallButton.textContent="📷";
+
+    hideCallScreen();
 }
+
 async function getLocalMedia(callType){
-    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error("Camera and microphone are not supported here.");
-    localStream=await navigator.mediaDevices.getUserMedia({audio:true,video:callType==="video"});
-    if(callType==="video"){localVideo.srcObject=localStream;callVideos.classList.add("show");}
-    else callVideos.classList.remove("show");
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+        throw new Error("Camera and microphone are not supported here.");
+    }
+
+    localStream=await navigator.mediaDevices.getUserMedia({
+        audio:true,
+        video:callType==="video"
+    });
+
+    if(callType==="video"){
+        localVideo.srcObject=localStream;
+        callVideos.classList.add("show");
+    }else{
+        callVideos.classList.remove("show");
+    }
+
     return localStream;
 }
+
 function createPeerConnection(){
     if(peerConnection)return peerConnection;
+
     peerConnection=new RTCPeerConnection(rtcConfiguration);
-    if(localStream)localStream.getTracks().forEach(track=>peerConnection.addTrack(track,localStream));
+
+    if(localStream){
+        localStream.getTracks().forEach(track=>{
+            peerConnection.addTrack(track,localStream);
+        });
+    }
+
     peerConnection.ontrack=event=>{
-        if(event.streams&&event.streams[0]){remoteVideo.srcObject=event.streams[0];callVideos.classList.add("show");}
+        if(event.streams&&event.streams[0]){
+            remoteVideo.srcObject=event.streams[0];
+            callVideos.classList.add("show");
+        }
     };
+
     peerConnection.onicecandidate=event=>{
-        if(event.candidate&&currentCallId&&socket)socket.emit("ice_candidate",{call_id:currentCallId,candidate:event.candidate});
+        if(event.candidate&&currentCallId&&socket){
+            socket.emit("ice_candidate",{
+                call_id:currentCallId,
+                candidate:event.candidate
+            });
+        }
     };
+
     peerConnection.onconnectionstatechange=()=>{
         if(!peerConnection)return;
+
         const state=peerConnection.connectionState;
-        if(state==="connected")setCallStatus("Connected");
-        else if(state==="connecting")setCallStatus("Connecting...");
-        else if(state==="failed"){setCallStatus("Connection failed. You can end the call.");callMessage.textContent="A network connection could not be established.";}
-        else if(state==="disconnected")setCallStatus("Connection interrupted...");
+
+        if(state==="connected"){
+            setCallStatus("Connected");
+        }else if(state==="connecting"){
+            setCallStatus("Connecting...");
+        }else if(state==="failed"){
+            setCallStatus("Connection failed. You can end the call.");
+            callMessage.textContent="A network connection could not be established.";
+        }else if(state==="disconnected"){
+            setCallStatus("Connection interrupted...");
+        }
     };
+
     return peerConnection;
 }
+
 async function addPendingCandidates(){
     if(!peerConnection||!peerConnection.remoteDescription)return;
-    const candidates=[...pendingCandidates];pendingCandidates=[];
+
+    const candidates=[...pendingCandidates];
+    pendingCandidates=[];
+
     for(const candidate of candidates){
-        try{await peerConnection.addIceCandidate(new RTCIceCandidate(candidate));}
-        catch(error){console.error("ICE candidate error:",error);}
+        try{
+            await peerConnection.addIceCandidate(new RTCIceCandidate(candidate));
+        }catch(error){
+            console.error("ICE candidate error:",error);
+        }
     }
 }
+
 async function startOffer(){
     if(!peerConnection||!currentCallId||!socket)return;
+
     const offer=await peerConnection.createOffer();
     await peerConnection.setLocalDescription(offer);
-    socket.emit("webrtc_offer",{call_id:currentCallId,offer});setCallStatus("Calling...");
+
+    socket.emit("webrtc_offer",{
+        call_id:currentCallId,
+        offer
+    });
+
+    setCallStatus("Calling...");
 }
+
 async function handleOffer(data){
     if(!data||!data.offer||!currentCallId)return;
+
     try{
         if(!peerConnection)createPeerConnection();
-        await peerConnection.setRemoteDescription(new RTCSessionDescription(data.offer));
+
+        await peerConnection.setRemoteDescription(
+            new RTCSessionDescription(data.offer)
+        );
+
         await addPendingCandidates();
+
         const answer=await peerConnection.createAnswer();
         await peerConnection.setLocalDescription(answer);
-        socket.emit("webrtc_answer",{call_id:currentCallId,answer});setCallStatus("Connecting...");
-    }catch(error){console.error("Offer error:",error);callMessage.textContent="Could not connect this call. Please try again.";}
+
+        socket.emit("webrtc_answer",{
+            call_id:currentCallId,
+            answer
+        });
+
+        setCallStatus("Connecting...");
+    }catch(error){
+        console.error("Offer error:",error);
+        callMessage.textContent="Could not connect this call. Please try again.";
+    }
 }
+
 async function handleAnswer(data){
     if(!data||!data.answer||!peerConnection)return;
-    try{await peerConnection.setRemoteDescription(new RTCSessionDescription(data.answer));await addPendingCandidates();setCallStatus("Connecting...");}
-    catch(error){console.error("Answer error:",error);}
+
+    try{
+        await peerConnection.setRemoteDescription(
+            new RTCSessionDescription(data.answer)
+        );
+
+        await addPendingCandidates();
+        setCallStatus("Connecting...");
+    }catch(error){
+        console.error("Answer error:",error);
+    }
 }
+
 async function handleCandidate(data){
     if(!data||!data.candidate)return;
-    if(!peerConnection||!peerConnection.remoteDescription){pendingCandidates.push(data.candidate);return;}
-    try{await peerConnection.addIceCandidate(new RTCIceCandidate(data.candidate));}
-    catch(error){console.error("Candidate error:",error);}
+
+    if(!peerConnection||!peerConnection.remoteDescription){
+        pendingCandidates.push(data.candidate);
+        return;
+    }
+
+    try{
+        await peerConnection.addIceCandidate(
+            new RTCIceCandidate(data.candidate)
+        );
+    }catch(error){
+        console.error("Candidate error:",error);
+    }
 }
 
 // SOCKET CONNECTION
 function connectSocket(){
-    if(typeof io==="undefined"){callMessage.textContent="Call service is not available. Refresh the page.";return false;}
+    if(typeof io==="undefined"){
+        callMessage.textContent="Call service is not available. Refresh the page.";
+        return false;
+    }
+
     if(socket)return true;
+
     socket=io();
-    socket.on("connect",()=>console.log("ChatUp call service connected"));
-    socket.on("connect_error",error=>console.error("Socket connection error:",error));
+
+    socket.on("connect",()=>{
+        console.log("ChatUp call service connected");
+    });
+
+    socket.on("connect_error",error=>{
+        console.error("Socket connection error:",error);
+    });
+
     socket.on("call_started",data=>{
         if(!data)return;
+
         if(data.call_id)currentCallId=data.call_id;
+
         setCallStatus("Calling "+recipientName+"...");
     });
+
     socket.on("incoming_call",data=>{
         if(!data)return;
-        if(callInProgress){if(data.call_id)socket.emit("reject_call",{call_id:data.call_id});return;}
-        currentCallId=data.call_id;currentCallType=data.call_type;isCaller=false;callInProgress=true;
+
+        if(callInProgress){
+            if(data.call_id)socket.emit("reject_call",{call_id:data.call_id});
+            return;
+        }
+
+        currentCallId=data.call_id;
+        currentCallType=data.call_type;
+        isCaller=false;
+        callInProgress=true;
+
         const callerName=data.caller_username||data.username||"ChatUp user";
-        showCallScreen(callerName,data.call_type==="video"?"Incoming video call...":"Incoming voice call...");
-        incomingActions.classList.add("show");activeCallControls.style.display="none";callVideos.classList.remove("show");
+
+        showCallScreen(
+            callerName,
+            data.call_type==="video"?"Incoming video call...":"Incoming voice call..."
+        );
+
+        incomingActions.classList.add("show");
+        activeCallControls.style.display="none";
+        callVideos.classList.remove("show");
     });
+
     socket.on("call_accepted",async data=>{
         if(!data)return;
+
         if(data.call_id)currentCallId=data.call_id;
-        if(!isCaller){setCallStatus("Call accepted. Connecting...");return;}
-        try{setCallStatus("Call accepted. Connecting...");createPeerConnection();await startOffer();}
-        catch(error){console.error("Could not start call:",error);callMessage.textContent="Could not start the call.";}
+
+        if(!isCaller){
+            setCallStatus("Call accepted. Connecting...");
+            return;
+        }
+
+        try{
+            setCallStatus("Call accepted. Connecting...");
+            createPeerConnection();
+            await startOffer();
+        }catch(error){
+            console.error("Could not start call:",error);
+            callMessage.textContent="Could not start the call.";
+        }
     });
+
     socket.on("webrtc_offer",handleOffer);
     socket.on("webrtc_answer",handleAnswer);
     socket.on("ice_candidate",handleCandidate);
+
     socket.on("call_rejected",()=>{
-        setCallStatus("Call declined");callMessage.textContent="The other person declined the call.";setTimeout(resetCall,1800);
+        setCallStatus("Call declined");
+        callMessage.textContent="The other person declined the call.";
+        setTimeout(resetCall,1800);
     });
-    socket.on("call_ended",()=>{setCallStatus("Call ended");setTimeout(resetCall,1000);});
-    socket.on("call_cancelled",()=>{setCallStatus("Call cancelled");setTimeout(resetCall,1000);});
+
+    // Backend reports both normal endings and cancellations through call_ended.
+    socket.on("call_ended",data=>{
+        const cancelled=data&&data.reason==="cancelled";
+
+        setCallStatus(cancelled?"Call cancelled":"Call ended");
+        setTimeout(resetCall,1000);
+    });
+
     return true;
 }
+
 connectSocket();
 
 // OUTGOING CALL
 async function startOutgoingCall(type){
-    if(!recipientId){alert("Please select a contact before making a call.");return;}
-    if(callInProgress){alert("You are already in a call.");return;}
+    if(!recipientId){
+        alert("Please select a contact before making a call.");
+        return;
+    }
+
+    if(callInProgress){
+        alert("You are already in a call.");
+        return;
+    }
+
     if(!connectSocket())return;
-    callInProgress=true;isCaller=true;currentCallType=type;currentCallId=null;
-    showCallScreen(recipientName,type==="video"?"Starting video call...":"Starting voice call...");
+
+    callInProgress=true;
+    isCaller=true;
+    currentCallType=type;
+    currentCallId=null;
+
+    showCallScreen(
+        recipientName,
+        type==="video"?"Starting video call...":"Starting voice call..."
+    );
+
     incomingActions.classList.remove("show");
+
     try{
         await getLocalMedia(type);
+
         if(!socket.connected){
             setCallStatus("Connecting to call service...");
+
             await new Promise((resolve,reject)=>{
                 const timeout=setTimeout(()=>{
-                    socket.off("connect",onConnect);reject(new Error("Call service connection timed out."));
+                    socket.off("connect",onConnect);
+                    reject(new Error("Call service connection timed out."));
                 },15000);
-                function onConnect(){clearTimeout(timeout);resolve();}
+
+                function onConnect(){
+                    clearTimeout(timeout);
+                    resolve();
+                }
+
                 socket.once("connect",onConnect);
             });
         }
-        socket.emit("call_user",{receiver_id:recipientId,call_type:type});
+
+        socket.emit("call_user",{
+            receiver_id:recipientId,
+            call_type:type
+        });
+
         setCallStatus("Calling "+recipientName+"...");
     }catch(error){
         console.error("Outgoing call error:",error);
@@ -904,55 +1269,111 @@ async function startOutgoingCall(type){
 // INCOMING CALL ACTIONS
 async function acceptIncomingCall(){
     if(!currentCallId||!socket)return;
+
     try{
         await getLocalMedia(currentCallType);
+
         socket.emit("accept_call",{call_id:currentCallId});
-        incomingActions.classList.remove("show");activeCallControls.style.display="flex";
+
+        incomingActions.classList.remove("show");
+        activeCallControls.style.display="flex";
+
         setCallStatus("Connecting...");
     }catch(error){
         console.error("Could not accept call:",error);
-        callMessage.textContent="Please allow microphone"+(currentCallType==="video"?" and camera":"")+" access to accept.";
-        socket.emit("reject_call",{call_id:currentCallId});resetCall();
+
+        callMessage.textContent="Please allow microphone"+
+            (currentCallType==="video"?" and camera":"")+" access to accept.";
+
+        socket.emit("reject_call",{call_id:currentCallId});
+        resetCall();
     }
 }
+
 function rejectIncomingCall(){
-    if(socket&&currentCallId)socket.emit("reject_call",{call_id:currentCallId});
+    if(socket&&currentCallId){
+        socket.emit("reject_call",{call_id:currentCallId});
+    }
+
     resetCall();
 }
+
 function endCurrentCall(){
     if(socket&&currentCallId){
-        if(isCaller&&callStatus.textContent.includes("Calling"))socket.emit("cancel_call",{call_id:currentCallId});
-        else socket.emit("end_call",{call_id:currentCallId});
+        if(isCaller&&callStatus.textContent.includes("Calling")){
+            socket.emit("cancel_call",{call_id:currentCallId});
+        }else{
+            socket.emit("end_call",{call_id:currentCallId});
+        }
     }
+
     resetCall();
 }
-if(voiceCallButton)voiceCallButton.addEventListener("click",()=>startOutgoingCall("voice"));
-if(videoCallButton)videoCallButton.addEventListener("click",()=>startOutgoingCall("video"));
-if(acceptCallButton)acceptCallButton.addEventListener("click",acceptIncomingCall);
-if(rejectCallButton)rejectCallButton.addEventListener("click",rejectIncomingCall);
-if(endCallButton)endCallButton.addEventListener("click",endCurrentCall);
+
+if(voiceCallButton){
+    voiceCallButton.addEventListener("click",()=>startOutgoingCall("voice"));
+}
+
+if(videoCallButton){
+    videoCallButton.addEventListener("click",()=>startOutgoingCall("video"));
+}
+
+if(acceptCallButton){
+    acceptCallButton.addEventListener("click",acceptIncomingCall);
+}
+
+if(rejectCallButton){
+    rejectCallButton.addEventListener("click",rejectIncomingCall);
+}
+
+if(endCallButton){
+    endCallButton.addEventListener("click",endCurrentCall);
+}
 
 if(muteCallButton){
     muteCallButton.addEventListener("click",()=>{
         if(!localStream)return;
-        const tracks=localStream.getAudioTracks();if(!tracks.length)return;
+
+        const tracks=localStream.getAudioTracks();
+        if(!tracks.length)return;
+
         microphoneMuted=!microphoneMuted;
-        tracks.forEach(track=>track.enabled=!microphoneMuted);
+
+        tracks.forEach(track=>{
+            track.enabled=!microphoneMuted;
+        });
+
         muteCallButton.textContent=microphoneMuted?"🔇":"🎙️";
     });
 }
+
 if(cameraCallButton){
     cameraCallButton.addEventListener("click",()=>{
         if(!localStream)return;
-        const tracks=localStream.getVideoTracks();if(!tracks.length)return;
+
+        const tracks=localStream.getVideoTracks();
+        if(!tracks.length)return;
+
         cameraDisabled=!cameraDisabled;
-        tracks.forEach(track=>track.enabled=!cameraDisabled);
+
+        tracks.forEach(track=>{
+            track.enabled=!cameraDisabled;
+        });
+
         cameraCallButton.textContent=cameraDisabled?"🚫":"📷";
     });
 }
+
 window.addEventListener("beforeunload",()=>{
-    if(localStream)localStream.getTracks().forEach(track=>track.stop());
+    if(localStream){
+        localStream.getTracks().forEach(track=>track.stop());
+    }
+
     if(peerConnection)peerConnection.close();
+
+    if(socket&&currentCallId){
+        socket.emit("end_call",{call_id:currentCallId});
+    }
 });
 </script>
 </body>
