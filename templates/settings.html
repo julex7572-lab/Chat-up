@@ -1,0 +1,151 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ChatUp - Settings</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#03130b;color:#fff;font-family:Arial,sans-serif;padding-bottom:100px}
+header{background:#052b15;padding:18px;position:sticky;top:0;z-index:5}
+header h2{margin:0;font-size:21px}
+main{max-width:650px;margin:auto;padding:14px}
+.section{background:#092719;border:1px solid #16452b;border-radius:15px;padding:16px;margin:14px 0}
+.section h3{margin:0 0 14px;color:#00e676;font-size:16px}
+.item{padding:12px 0;border-bottom:1px solid #204331}
+.item:last-child{border-bottom:0}
+a{color:#00e676;text-decoration:none}
+p{color:#b9cabe;font-size:13px;line-height:1.5}
+label{display:block;font-size:14px;margin:12px 0}
+input[type=text],input[type=password],input[type=file]{
+ width:100%;padding:12px;border-radius:9px;border:1px solid #28543a;
+ background:#031b0e;color:white;margin-top:7px
+}
+input[type=checkbox]{accent-color:#00e676;width:17px;height:17px;vertical-align:middle;margin-right:9px}
+button{background:#00e676;color:#03130b;border:0;border-radius:9px;padding:11px 15px;font-weight:bold;margin-top:8px}
+button.danger{background:#a83232;color:white}
+.account{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid #204331}
+.account form{display:inline}
+.flash{padding:11px;border-radius:8px;background:#16452b;margin:10px 0;font-size:14px}
+.small{font-size:12px;color:#9bb5a4}
+</style>
+</head>
+<body>
+
+<header><h2>⚙ Settings</h2></header>
+
+<main>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% for category, message in messages %}
+<div class="flash">{{ message }}</div>
+{% endfor %}
+{% endwith %}
+
+<div class="section">
+<h3>Account</h3>
+<div class="item"><a href="{{ url_for('profile') }}">👤 Edit Profile</a></div>
+<div class="item"><a href="{{ url_for('privacy') }}">🔒 Privacy</a></div>
+<form method="POST" action="{{ url_for('settings.change_password') }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<h3 style="margin-top:18px">Change Password</h3>
+<label>Current password<input type="password" name="current_password" required></label>
+<label>New password<input type="password" name="new_password" minlength="8" required></label>
+<label>Confirm new password<input type="password" name="confirm_password" minlength="8" required></label>
+<button type="submit">Change Password</button>
+</form>
+</div>
+
+<div class="section">
+<h3>Chats</h3>
+<form method="POST" action="{{ url_for('settings.save_preferences') }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<label><input type="checkbox" name="enter_to_send" value="1" {% if settings.enter_to_send %}checked{% endif %}> Enter to Send</label>
+<p>When enabled, pressing Enter can send your message. Your chat page must also use this setting.</p>
+<button type="submit">Save Chat Preferences</button>
+</form>
+
+<div class="item">
+<h3 style="margin-top:16px">Chat Wallpaper</h3>
+{% if settings.wallpaper_filename %}
+<p>Your custom wallpaper is active.</p>
+{% else %}
+<p>No custom wallpaper selected.</p>
+{% endif %}
+<form method="POST" enctype="multipart/form-data" action="{{ url_for('settings.upload_wallpaper') }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<label>Choose wallpaper
+<input type="file" name="wallpaper" accept=".jpg,.jpeg,.png,.webp" required>
+</label>
+<button type="submit">Upload Wallpaper</button>
+</form>
+<form method="POST" action="{{ url_for('settings.remove_wallpaper') }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<button class="danger" type="submit">Remove Wallpaper</button>
+</form>
+</div>
+</div>
+
+<div class="section">
+<h3>Notifications</h3>
+<form method="POST" action="{{ url_for('settings.save_preferences') }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<label><input type="checkbox" name="message_notifications" value="1" {% if settings.message_notifications %}checked{% endif %}> Message Alerts</label>
+<label><input type="checkbox" name="call_notifications" value="1" {% if settings.call_notifications %}checked{% endif %}> Call Alerts</label>
+<label><input type="checkbox" name="notification_preview" value="1" {% if settings.notification_preview %}checked{% endif %}> Message Previews</label>
+<button type="submit">Save Notification Preferences</button>
+</form>
+<p>These settings store your preferences. Your notification and chat code must read them to apply the changes.</p>
+</div>
+
+<div class="section">
+<h3>Saved Accounts</h3>
+<p>Save accounts on this device to switch between them without entering the password each time. Only do this on your own trusted device.</p>
+
+{% if saved_accounts %}
+{% for account in saved_accounts %}
+<div class="account">
+<div>
+<strong>{{ account.display_name or account.username }}</strong>
+<div class="small">@{{ account.username }}</div>
+</div>
+<div>
+<form method="POST" action="{{ url_for('settings.switch_saved_account', account_id=account.id) }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<button type="submit">Switch</button>
+</form>
+<form method="POST" action="{{ url_for('settings.remove_saved_account', account_id=account.id) }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<button class="danger" type="submit">Remove</button>
+</form>
+</div>
+</div>
+{% endfor %}
+{% else %}
+<p>No accounts have been saved on this device yet.</p>
+{% endif %}
+
+<form method="POST" action="{{ url_for('settings.save_current_account') }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<label>Confirm your current password to save this account
+<input type="password" name="password" required>
+</label>
+<button type="submit">Save This Account</button>
+</form>
+</div>
+
+<div class="section">
+<h3>Account Actions</h3>
+<form method="POST" action="{{ url_for('logout') }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<button class="danger" type="submit">Log Out</button>
+</form>
+</div>
+
+</main>
+
+{% include 'bottom_nav.html' %}
+
+</body>
+</html>
