@@ -1,3 +1,4 @@
+
 import os
 import re
 import secrets
@@ -208,6 +209,18 @@ def settings_home():
         settings=get_user_settings(session["user_id"]),
         saved_accounts=get_saved_accounts()
     )
+
+
+# =====================================================
+# HELP & ABOUT
+# =====================================================
+
+@settings_bp.route("/settings/help")
+def help_about():
+    if not logged_in():
+        return redirect(url_for("login"))
+
+    return render_template("help_about.html")
 
 
 # =====================================================
