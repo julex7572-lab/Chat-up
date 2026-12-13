@@ -1,8 +1,8 @@
-
 import os
 import re
 import secrets
 import shutil
+from datetime import datetime, timedelta, timezone
 
 from flask import (
     Flask, render_template, request, redirect,
@@ -110,6 +110,12 @@ def run_chatup_migrations():
                 ADD COLUMN deleted_for_everyone INTEGER NOT NULL DEFAULT 0
             """)
 
+        if "expires_at" not in message_columns:
+            db.execute("""
+                ALTER TABLE messages
+                ADD COLUMN expires_at TIMESTAMP
+            """)
+
         attachment_columns = {
             row["name"] for row in db.execute(
                 "PRAGMA table_info(message_attachments)"
@@ -141,6 +147,22 @@ def run_chatup_migrations():
         """)
 
         db.execute("""
+            CREATE TABLE IF NOT EXISTS chat_settings (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user1_id INTEGER NOT NULL,
+                user2_id INTEGER NOT NULL,
+                disappearing_seconds INTEGER NOT NULL DEFAULT 0,
+                updated_by INTEGER,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                CHECK(user1_id < user2_id),
+                UNIQUE(user1_id, user2_id),
+                FOREIGN KEY(user1_id) REFERENCES users(id),
+                FOREIGN KEY(user2_id) REFERENCES users(id),
+                FOREIGN KEY(updated_by) REFERENCES users(id)
+            )
+        """)
+
+        db.execute("""
             CREATE INDEX IF NOT EXISTS idx_message_deletions_user
             ON message_deletions(user_id, message_id)
         """)
@@ -148,6 +170,11 @@ def run_chatup_migrations():
         db.execute("""
             CREATE INDEX IF NOT EXISTS idx_attachments_filename
             ON message_attachments(filename)
+        """)
+
+        db.execute("""
+            CREATE INDEX IF NOT EXISTS idx_messages_expires_at
+            ON messages(expires_at)
         """)
 
         db.commit()
@@ -233,8 +260,33 @@ def create_friendship(db, user_a, user_b):
     return True
 
 
+def get_disappearing_seconds(db, user_a, user_b):
+    """Get the shared disappearing-message timer for a conversation."""
+    low_id, high_id = min(user_a, user_b), max(user_a, user_b)
+
+    setting = db.execute("""
+        SELECT disappearing_seconds
+        FROM chat_settings
+        WHERE user1_id = ? AND user2_id = ?
+        LIMIT 1
+    """, (low_id, high_id)).fetchone()
+
+    return int(setting["disappearing_seconds"]) if setting else 0
+
+
+def get_message_expiry(db, user_a, user_b):
+    """Return a UTC expiry timestamp for a new message, or None if Off."""
+    seconds = get_disappearing_seconds(db, user_a, user_b)
+
+    if seconds <= 0:
+        return None
+
+    expiry = datetime.now(timezone.utc) + timedelta(seconds=seconds)
+    return expiry.strftime("%Y-%m-%d %H:%M:%S")
+
+
 def get_people_for_user(db, current_id):
-    """Return people with whom this user has a conversation."""
+    """Return people with whom this user has a visible conversation."""
     return db.execute("""
         SELECT
             u.id, u.username, u.uid,
@@ -243,8 +295,15 @@ def get_people_for_user(db, current_id):
         WHERE u.id != ?
         AND EXISTS (
             SELECT 1 FROM messages m
-            WHERE (m.sender_id = u.id AND m.receiver_id = ?)
-               OR (m.sender_id = ? AND m.receiver_id = u.id)
+            WHERE (
+                (m.sender_id = u.id AND m.receiver_id = ?)
+                OR (m.sender_id = ? AND m.receiver_id = u.id)
+            )
+            AND (m.expires_at IS NULL OR datetime(m.expires_at) > datetime('now'))
+            AND NOT EXISTS (
+                SELECT 1 FROM message_deletions d
+                WHERE d.message_id = m.id AND d.user_id = ?
+            )
         )
         AND NOT EXISTS (
             SELECT 1 FROM blocked_users b
@@ -253,12 +312,20 @@ def get_people_for_user(db, current_id):
         )
         ORDER BY (
             SELECT MAX(m.id) FROM messages m
-            WHERE (m.sender_id = u.id AND m.receiver_id = ?)
-               OR (m.sender_id = ? AND m.receiver_id = u.id)
+            WHERE (
+                (m.sender_id = u.id AND m.receiver_id = ?)
+                OR (m.sender_id = ? AND m.receiver_id = u.id)
+            )
+            AND (m.expires_at IS NULL OR datetime(m.expires_at) > datetime('now'))
+            AND NOT EXISTS (
+                SELECT 1 FROM message_deletions d
+                WHERE d.message_id = m.id AND d.user_id = ?
+            )
         ) DESC
     """, (
-        current_id, current_id, current_id,
-        current_id, current_id, current_id, current_id
+        current_id, current_id, current_id, current_id,
+        current_id, current_id,
+        current_id, current_id, current_id
     )).fetchall()
 
 
@@ -370,9 +437,7 @@ def expire_ringing_calls(db):
         WHERE status = 'ringing'
         AND datetime(started_at) <= datetime('now', '-60 seconds')
     """)
-
-
-# =====================================================
+    # =====================================================
 # SOCKET.IO AUTHENTICATION
 # =====================================================
 
@@ -746,6 +811,7 @@ def home():
                             (m.sender_id = u.id AND m.receiver_id = ?)
                             OR (m.sender_id = ? AND m.receiver_id = u.id)
                         )
+                        AND (m.expires_at IS NULL OR datetime(m.expires_at) > datetime('now'))
                         AND NOT EXISTS (
                             SELECT 1 FROM message_deletions d
                             WHERE d.message_id = m.id AND d.user_id = ?
@@ -760,6 +826,7 @@ def home():
                             (m.sender_id = u.id AND m.receiver_id = ?)
                             OR (m.sender_id = ? AND m.receiver_id = u.id)
                         )
+                        AND (m.expires_at IS NULL OR datetime(m.expires_at) > datetime('now'))
                         AND NOT EXISTS (
                             SELECT 1 FROM message_deletions d
                             WHERE d.message_id = m.id AND d.user_id = ?
@@ -772,8 +839,15 @@ def home():
 
                 AND EXISTS (
                     SELECT 1 FROM messages m
-                    WHERE (m.sender_id = u.id AND m.receiver_id = ?)
-                       OR (m.sender_id = ? AND m.receiver_id = u.id)
+                    WHERE (
+                        (m.sender_id = u.id AND m.receiver_id = ?)
+                        OR (m.sender_id = ? AND m.receiver_id = u.id)
+                    )
+                    AND (m.expires_at IS NULL OR datetime(m.expires_at) > datetime('now'))
+                    AND NOT EXISTS (
+                        SELECT 1 FROM message_deletions d
+                        WHERE d.message_id = m.id AND d.user_id = ?
+                    )
                 )
 
                 AND NOT EXISTS (
@@ -785,15 +859,23 @@ def home():
                 ORDER BY (
                     SELECT MAX(m.id)
                     FROM messages m
-                    WHERE (m.sender_id = u.id AND m.receiver_id = ?)
-                       OR (m.sender_id = ? AND m.receiver_id = u.id)
+                    WHERE (
+                        (m.sender_id = u.id AND m.receiver_id = ?)
+                        OR (m.sender_id = ? AND m.receiver_id = u.id)
+                    )
+                    AND (m.expires_at IS NULL OR datetime(m.expires_at) > datetime('now'))
+                    AND NOT EXISTS (
+                        SELECT 1 FROM message_deletions d
+                        WHERE d.message_id = m.id AND d.user_id = ?
+                    )
                 ) DESC, u.username COLLATE NOCASE
             """, (
                 current_id, current_id, current_id,
                 current_id, current_id, current_id,
+                current_id,
                 current_id, current_id, current_id,
                 current_id, current_id,
-                current_id, current_id
+                current_id, current_id, current_id
             )).fetchall()
         finally:
             db.close()
@@ -1101,7 +1183,6 @@ def add_friends():
 
 # =====================================================
 # OLD FRIEND REQUEST URLS
-# These no longer create friend requests.
 # =====================================================
 
 @app.route("/friend-request/<int:target_id>", methods=["POST"])
@@ -1241,6 +1322,161 @@ def block_user(target_id):
 
 
 # =====================================================
+# UNBLOCK USER
+# =====================================================
+
+@app.route("/unblock-user/<int:target_id>", methods=["POST"])
+def unblock_user(target_id):
+    if not logged_in():
+        return redirect(url_for("login"))
+
+    current_id = session["user_id"]
+
+    if target_id == current_id:
+        return redirect(url_for("privacy"))
+
+    db = get_db()
+    try:
+        result = db.execute("""
+            DELETE FROM blocked_users
+            WHERE blocker_id = ? AND blocked_id = ?
+        """, (current_id, target_id))
+
+        db.commit()
+
+        if result.rowcount:
+            flash("User unblocked.")
+        else:
+            flash("You had not blocked this user.")
+    except Exception:
+        db.rollback()
+        app.logger.exception("Unblock user failed")
+        flash("Could not unblock this user.")
+    finally:
+        db.close()
+
+    return redirect(url_for("privacy"))
+
+
+# =====================================================
+# CLEAR CHAT FOR CURRENT USER ONLY
+# =====================================================
+
+@app.route("/clear-chat/<int:recipient_id>", methods=["POST"])
+def clear_chat(recipient_id):
+    if not logged_in():
+        return redirect(url_for("login"))
+
+    current_id = session["user_id"]
+
+    if recipient_id == current_id:
+        return redirect(url_for("home"))
+
+    db = get_db()
+    try:
+        recipient = db.execute("""
+            SELECT id FROM users WHERE id = ?
+        """, (recipient_id,)).fetchone()
+
+        if not recipient or is_blocked(db, current_id, recipient_id):
+            flash("This conversation is unavailable.")
+            return redirect(url_for("home"))
+
+        db.execute("""
+            INSERT OR IGNORE INTO message_deletions (message_id, user_id)
+            SELECT id, ?
+            FROM messages
+            WHERE (sender_id = ? AND receiver_id = ?)
+               OR (sender_id = ? AND receiver_id = ?)
+        """, (
+            current_id,
+            current_id, recipient_id,
+            recipient_id, current_id
+        ))
+
+        db.commit()
+        flash("Chat cleared from your account.")
+    except Exception:
+        db.rollback()
+        app.logger.exception("Clear chat failed")
+        flash("Could not clear this chat.")
+    finally:
+        db.close()
+
+    return redirect(chat_url(recipient_id))
+
+
+# =====================================================
+# DISAPPEARING MESSAGE SETTINGS
+# =====================================================
+
+@app.route("/chat/<int:recipient_id>/disappearing", methods=["POST"])
+def set_disappearing_messages(recipient_id):
+    if not logged_in():
+        return redirect(url_for("login"))
+
+    current_id = session["user_id"]
+
+    if recipient_id == current_id:
+        return redirect(url_for("home"))
+
+    allowed_durations = {
+        "0": 0,
+        "86400": 86400,
+        "604800": 604800,
+        "7776000": 7776000
+    }
+
+    selected = request.form.get("duration", "0")
+
+    if selected not in allowed_durations:
+        flash("Invalid disappearing-message duration.")
+        return redirect(chat_url(recipient_id))
+
+    db = get_db()
+    try:
+        recipient = db.execute("""
+            SELECT id FROM users WHERE id = ?
+        """, (recipient_id,)).fetchone()
+
+        if not recipient or is_blocked(db, current_id, recipient_id):
+            flash("This conversation is unavailable.")
+            return redirect(url_for("home"))
+
+        low_id, high_id = min(current_id, recipient_id), max(current_id, recipient_id)
+        seconds = allowed_durations[selected]
+
+        db.execute("""
+            INSERT INTO chat_settings
+                (user1_id, user2_id, disappearing_seconds, updated_by, updated_at)
+            VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)
+            ON CONFLICT(user1_id, user2_id)
+            DO UPDATE SET
+                disappearing_seconds = excluded.disappearing_seconds,
+                updated_by = excluded.updated_by,
+                updated_at = CURRENT_TIMESTAMP
+        """, (low_id, high_id, seconds, current_id))
+
+        db.commit()
+
+        labels = {
+            0: "Off",
+            86400: "24 hours",
+            604800: "7 days",
+            7776000: "90 days"
+        }
+        flash(f"Disappearing messages set to {labels[seconds]}. This applies to new messages.")
+    except Exception:
+        db.rollback()
+        app.logger.exception("Disappearing-message setting failed")
+        flash("Could not update disappearing-message settings.")
+    finally:
+        db.close()
+
+    return redirect(chat_url(recipient_id))
+
+
+# =====================================================
 # PRIVATE CHAT
 # =====================================================
 
@@ -1258,6 +1494,7 @@ def chat():
         users = get_people_for_user(db, current_id)
         recipient = None
         messages = []
+        disappearing_seconds = 0
 
         if recipient_id:
             recipient = db.execute("""
@@ -1283,6 +1520,10 @@ def chat():
             recipient = None
 
         if recipient:
+            disappearing_seconds = get_disappearing_seconds(
+                db, current_id, recipient["id"]
+            )
+
             messages = db.execute("""
                 SELECT
                     m.*,
@@ -1302,6 +1543,7 @@ def chat():
                     (m.sender_id = ? AND m.receiver_id = ?)
                     OR (m.sender_id = ? AND m.receiver_id = ?)
                 )
+                AND (m.expires_at IS NULL OR datetime(m.expires_at) > datetime('now'))
                 AND NOT EXISTS (
                     SELECT 1 FROM message_deletions d
                     WHERE d.message_id = m.id AND d.user_id = ?
@@ -1323,7 +1565,8 @@ def chat():
         username=session["username"],
         users=users,
         recipient=recipient,
-        messages=messages
+        messages=messages,
+        disappearing_seconds=disappearing_seconds
     )
 
 
@@ -1359,10 +1602,17 @@ def send_message():
             flash("You cannot message this account.")
             return redirect(url_for("home"))
 
+        expires_at = get_message_expiry(
+            db, session["user_id"], recipient["id"]
+        )
+
         db.execute("""
-            INSERT INTO messages (sender_id, receiver_id, message)
-            VALUES (?, ?, ?)
-        """, (session["user_id"], recipient["id"], message))
+            INSERT INTO messages
+                (sender_id, receiver_id, message, expires_at)
+            VALUES (?, ?, ?, ?)
+        """, (
+            session["user_id"], recipient["id"], message, expires_at
+        ))
         db.commit()
     except Exception:
         db.rollback()
@@ -1435,10 +1685,17 @@ def send_media():
             flash("You cannot send attachments to this account.")
             return redirect(url_for("home"))
 
+        expires_at = get_message_expiry(
+            db, session["user_id"], recipient["id"]
+        )
+
         cursor = db.execute("""
-            INSERT INTO messages (sender_id, receiver_id, message)
-            VALUES (?, ?, ?)
-        """, (session["user_id"], recipient["id"], message))
+            INSERT INTO messages
+                (sender_id, receiver_id, message, expires_at)
+            VALUES (?, ?, ?, ?)
+        """, (
+            session["user_id"], recipient["id"], message, expires_at
+        ))
 
         db.execute("""
             INSERT INTO message_attachments
@@ -1457,8 +1714,6 @@ def send_media():
         db.close()
 
     return redirect(chat_url(recipient["id"]))
-
-
 # =====================================================
 # DELETE MESSAGE
 # =====================================================
@@ -1536,7 +1791,6 @@ def delete_message(message_id):
 # VIEW / DOWNLOAD NORMAL CHAT FILES
 # =====================================================
 
-
 @app.route("/uploads/<media_type>/<filename>")
 def view_upload(media_type, filename):
     if not logged_in():
@@ -1555,7 +1809,6 @@ def view_upload(media_type, filename):
     folder, expected_type = folders[media_type]
     current_id = session["user_id"]
 
-    # Only allow safe filenames.
     if secure_filename(filename) != filename:
         abort(404)
 
@@ -1574,6 +1827,7 @@ def view_upload(media_type, filename):
               AND a.media_type = ?
               AND COALESCE(a.view_once, 0) = 0
               AND COALESCE(m.deleted_for_everyone, 0) = 0
+              AND (m.expires_at IS NULL OR datetime(m.expires_at) > datetime('now'))
               AND (
                   m.sender_id = ?
                   OR m.receiver_id = ?
@@ -1607,9 +1861,7 @@ def view_upload(media_type, filename):
         file_path = os.path.join(folder, attachment["filename"])
 
         if not os.path.isfile(file_path):
-            app.logger.error(
-                "Chat media file missing: %s", file_path
-            )
+            app.logger.error("Chat media file missing: %s", file_path)
             abort(404)
 
     finally:
@@ -1623,7 +1875,6 @@ def view_upload(media_type, filename):
 
     response.headers["Cache-Control"] = "private, no-store"
     return response
-
 
 
 # =====================================================
@@ -1647,7 +1898,8 @@ def view_once_media(attachment_id):
                 a.view_once, a.viewed_at,
                 m.sender_id, m.receiver_id,
                 m.deleted_for_everyone,
-                m.id AS message_id
+                m.id AS message_id,
+                m.expires_at
             FROM message_attachments a
             JOIN messages m ON m.id = a.message_id
             WHERE a.id = ?
@@ -1676,6 +1928,15 @@ def view_once_media(attachment_id):
         if attachment["deleted_for_everyone"]:
             db.rollback()
             return "This message was deleted.", 404
+
+        if (
+            attachment["expires_at"] is not None
+            and db.execute("""
+                SELECT datetime(?) <= datetime('now') AS expired
+            """, (attachment["expires_at"],)).fetchone()["expired"]
+        ):
+            db.rollback()
+            return "This media has expired.", 404
 
         deleted_for_user = db.execute("""
             SELECT id FROM message_deletions
@@ -1995,10 +2256,23 @@ def privacy():
         user = db.execute("""
             SELECT phone_search_enabled FROM users WHERE id = ?
         """, (session["user_id"],)).fetchone()
+
+        blocked_users = db.execute("""
+            SELECT
+                u.id, u.username, u.display_name, u.profile_picture
+            FROM blocked_users b
+            JOIN users u ON u.id = b.blocked_id
+            WHERE b.blocker_id = ?
+            ORDER BY u.username COLLATE NOCASE
+        """, (session["user_id"],)).fetchall()
     finally:
         db.close()
 
-    return render_template("privacy.html", user=user)
+    return render_template(
+        "privacy.html",
+        user=user,
+        blocked_users=blocked_users
+    )
 
 
 # =====================================================
@@ -2033,4 +2307,4 @@ if __name__ == "__main__":
         host="0.0.0.0",
         port=int(os.environ.get("PORT", 5000)),
         debug=False
-    )
+            )
