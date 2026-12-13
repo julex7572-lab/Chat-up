@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -448,7 +447,7 @@ const chatActionUrls = {% if recipient %}
 null
 {% endif %};
 
-// SUBMIT SECURE POST ACTION
+// SECURE POST FORM HELPER
 function submitChatAction(url, extraFields = {}) {
     if (!url) return;
 
@@ -580,13 +579,7 @@ if(moreButton&&moreMenu){
                 if(!chatActionUrls)return;
 
                 const duration=prompt(
-                    "Disappearing Messages\n\n"+
-                    "Choose a duration:\n"+
-                    "0 = Off\n"+
-                    "86400 = 24 hours\n"+
-                    "604800 = 7 days\n"+
-                    "7776000 = 90 days\n\n"+
-                    "Enter one of the numbers:"
+                    "Disappearing Messages\n\nChoose a duration:\n0 = Off\n86400 = 24 hours\n604800 = 7 days\n7776000 = 90 days\n\nEnter one of the numbers:"
                 );
 
                 if(duration===null)return;
@@ -606,20 +599,14 @@ if(moreButton&&moreMenu){
             }else if(action==="clear"){
                 if(!chatActionUrls)return;
 
-                if(confirm(
-                    "Clear this conversation from your ChatUp account?\n\n"+
-                    "The other person's messages will not be deleted."
-                )){
+                if(confirm("Clear this conversation from your ChatUp account?\n\nThe other person's messages will not be deleted.")){
                     submitChatAction(chatActionUrls.clear);
                 }
 
             }else if(action==="block"){
                 if(!chatActionUrls)return;
 
-                if(confirm(
-                    "Block @"+recipientName+"?\n\n"+
-                    "This will remove the friendship and prevent further contact."
-                )){
+                if(confirm("Block @"+recipientName+"?\n\nThis will remove the friendship and prevent further contact.")){
                     submitChatAction(chatActionUrls.block);
                 }
             }
