@@ -40,10 +40,7 @@ def username_has_unique_constraint(cursor):
             f'PRAGMA index_info("{index_name}")'
         ).fetchall()
 
-        if any(
-            column["name"] == "username"
-            for column in columns
-        ):
+        if any(column["name"] == "username" for column in columns):
             return True
 
     return False
@@ -85,8 +82,6 @@ def rebuild_users_without_unique_username(cursor):
 
 def create_tables():
     connection = get_db()
-
-    # Temporarily disable foreign keys for the users-table migration.
     connection.execute("PRAGMA foreign_keys = OFF")
 
     try:
@@ -104,41 +99,33 @@ def create_tables():
         """)
 
         add_column_if_missing(cursor, "users", "uid", "TEXT")
-
         add_column_if_missing(
             cursor, "users", "phone_search_enabled",
             "INTEGER NOT NULL DEFAULT 1"
         )
-
         add_column_if_missing(
             cursor, "users", "display_name",
             "TEXT NOT NULL DEFAULT ''"
         )
-
         add_column_if_missing(
             cursor, "users", "bio",
             "TEXT NOT NULL DEFAULT ''"
         )
-
         add_column_if_missing(
             cursor, "users", "profile_picture", "TEXT"
         )
 
-        # Remove the old UNIQUE username constraint safely.
         if username_has_unique_constraint(cursor):
             rebuild_users_without_unique_username(cursor)
 
-        # Give existing accounts unique ChatUp IDs.
         existing_users = cursor.execute("""
-            SELECT id
-            FROM users
+            SELECT id FROM users
             WHERE uid IS NULL OR uid = ''
         """).fetchall()
 
         for user in existing_users:
             while True:
                 uid = "CU" + secrets.token_hex(6).upper()
-
                 exists = cursor.execute("""
                     SELECT id FROM users WHERE uid = ?
                 """, (uid,)).fetchone()
@@ -167,17 +154,13 @@ def create_tables():
             ON users(username COLLATE NOCASE)
         """)
 
-        # Maximum of five accounts can use one username.
-        cursor.execute("""
-            DROP TRIGGER IF EXISTS limit_username_insert
-        """)
+        cursor.execute("DROP TRIGGER IF EXISTS limit_username_insert")
 
         cursor.execute("""
             CREATE TRIGGER limit_username_insert
             BEFORE INSERT ON users
             WHEN (
-                SELECT COUNT(*)
-                FROM users
+                SELECT COUNT(*) FROM users
                 WHERE username = NEW.username COLLATE NOCASE
             ) >= 5
             BEGIN
@@ -188,18 +171,15 @@ def create_tables():
             END
         """)
 
-        cursor.execute("""
-            DROP TRIGGER IF EXISTS limit_username_update
-        """)
+        cursor.execute("DROP TRIGGER IF EXISTS limit_username_update")
 
         cursor.execute("""
             CREATE TRIGGER limit_username_update
             BEFORE UPDATE OF username ON users
             WHEN (
-                SELECT COUNT(*)
-                FROM users
+                SELECT COUNT(*) FROM users
                 WHERE username = NEW.username COLLATE NOCASE
-                  AND id != OLD.id
+                AND id != OLD.id
             ) >= 5
             BEGIN
                 SELECT RAISE(
@@ -209,7 +189,6 @@ def create_tables():
             END
         """)
 
-        # Automatically assign IDs to new accounts.
         cursor.execute("""
             CREATE TRIGGER IF NOT EXISTS assign_chatup_uid
             AFTER INSERT ON users
@@ -250,6 +229,29 @@ def create_tables():
             "deleted_for_everyone",
             "INTEGER NOT NULL DEFAULT 0"
         )
+
+        add_column_if_missing(
+            cursor, "messages",
+            "expires_at",
+            "TIMESTAMP"
+        )
+
+        # CONVERSATION SETTINGS
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS chat_settings (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user1_id INTEGER NOT NULL,
+                user2_id INTEGER NOT NULL,
+                disappearing_seconds INTEGER NOT NULL DEFAULT 0,
+                updated_by INTEGER,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                CHECK(user1_id < user2_id),
+                UNIQUE(user1_id, user2_id),
+                FOREIGN KEY(user1_id) REFERENCES users(id),
+                FOREIGN KEY(user2_id) REFERENCES users(id),
+                FOREIGN KEY(updated_by) REFERENCES users(id)
+            )
+        """)
 
         # VIDEOS
         cursor.execute("""
@@ -492,9 +494,14 @@ def create_tables():
             ON message_deletions(user_id, message_id)
         """)
 
+        cursor.execute("""
+            CREATE INDEX IF NOT EXISTS
+            idx_messages_expires_at
+            ON messages(expires_at)
+        """)
+
         connection.commit()
 
-        # Re-enable foreign keys and check existing relationships.
         connection.execute("PRAGMA foreign_keys = ON")
         violations = connection.execute(
             "PRAGMA foreign_key_check"
