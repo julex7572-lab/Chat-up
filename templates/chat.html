@@ -437,6 +437,42 @@ const recipientId = {{ (recipient["id"] if recipient else none)|tojson }};
 const recipientName = {{ (recipient["username"] if recipient else "")|tojson }};
 const enterToSend = {{ (settings.get('enter_to_send', false) if settings else false)|tojson }};
 
+// CHAT ACTION URLS
+const chatActionUrls = {% if recipient %}
+{
+    disappearing: {{ url_for('set_disappearing_messages', recipient_id=recipient['id'])|tojson }},
+    clear: {{ url_for('clear_chat', recipient_id=recipient['id'])|tojson }},
+    block: {{ url_for('block_user', target_id=recipient['id'])|tojson }}
+}
+{% else %}
+null
+{% endif %};
+
+// SUBMIT SECURE POST ACTION
+function submitChatAction(url, extraFields = {}) {
+    if (!url) return;
+
+    const form = document.createElement("form");
+    form.method = "POST";
+    form.action = url;
+
+    const fields = {
+        csrf_token: chatUpCsrfToken,
+        ...extraFields
+    };
+
+    Object.entries(fields).forEach(([name, value]) => {
+        const input = document.createElement("input");
+        input.type = "hidden";
+        input.name = name;
+        input.value = value;
+        form.appendChild(input);
+    });
+
+    document.body.appendChild(form);
+    form.requestSubmit();
+}
+
 const messagesBox=document.getElementById("messages");
 if(messagesBox)messagesBox.scrollTop=messagesBox.scrollHeight;
 
@@ -513,11 +549,13 @@ if(moreButton&&moreMenu){
 
             if(action==="contact"){
                 alert("Contact information\n\nUsername: "+recipientName);
+
             }else if(action==="media"){
                 if(!messagesBox)return;
                 const firstMedia=messagesBox.querySelector("img, video, audio, .file-link, .view-once-link");
                 if(firstMedia)firstMedia.scrollIntoView({behavior:"smooth",block:"center"});
                 else alert("There are no shared media or documents in this chat yet.");
+
             }else if(action==="search"){
                 const searchText=prompt("Enter a word or phrase to search in this chat:");
                 if(!searchText||!messagesBox)return;
@@ -537,12 +575,53 @@ if(moreButton&&moreMenu){
                 }else{
                     alert("No matching messages found.");
                 }
+
             }else if(action==="disappearing"){
-                alert("Disappearing messages are not active yet.\n\nThis feature needs a secure server-side timer before messages can automatically expire.");
+                if(!chatActionUrls)return;
+
+                const duration=prompt(
+                    "Disappearing Messages\n\n"+
+                    "Choose a duration:\n"+
+                    "0 = Off\n"+
+                    "86400 = 24 hours\n"+
+                    "604800 = 7 days\n"+
+                    "7776000 = 90 days\n\n"+
+                    "Enter one of the numbers:"
+                );
+
+                if(duration===null)return;
+
+                const allowedDurations=["0","86400","604800","7776000"];
+                const selectedDuration=duration.trim();
+
+                if(!allowedDurations.includes(selectedDuration)){
+                    alert("Invalid duration. Please enter one of the listed numbers.");
+                    return;
+                }
+
+                submitChatAction(chatActionUrls.disappearing,{
+                    duration:selectedDuration
+                });
+
             }else if(action==="clear"){
-                alert("Clear chat is not connected yet.\n\nNo messages have been deleted.");
+                if(!chatActionUrls)return;
+
+                if(confirm(
+                    "Clear this conversation from your ChatUp account?\n\n"+
+                    "The other person's messages will not be deleted."
+                )){
+                    submitChatAction(chatActionUrls.clear);
+                }
+
             }else if(action==="block"){
-                alert("Block contact is not connected yet.\n\nThis contact has not been blocked.");
+                if(!chatActionUrls)return;
+
+                if(confirm(
+                    "Block @"+recipientName+"?\n\n"+
+                    "This will remove the friendship and prevent further contact."
+                )){
+                    submitChatAction(chatActionUrls.block);
+                }
             }
         });
     });
