@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ChatUp - Help & About</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+:root {
+    --bg: #03130b;
+    --panel: #092719;
+    --panel2: #0d3320;
+    --green: #00e676;
+    --text: #ffffff;
+    --muted: #a8c5b3;
+    --border: #174b30;
+}
+
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: Arial, sans-serif;
+    padding-bottom: 90px;
+}
+
+header {
+    background: var(--panel);
+    padding: 18px 16px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    border-bottom: 1px solid var(--border);
+}
+
+.back {
+    color: var(--green);
+    text-decoration: none;
+    font-size: 24px;
+}
+
+header h2 {
+    margin: 0;
+    font-size: 19px;
+}
+
+.container {
+    padding: 18px;
+    max-width: 650px;
+    margin: auto;
+}
+
+.brand {
+    text-align: center;
+    padding: 28px 15px;
+}
+
+.logo {
+    width: 75px;
+    height: 75px;
+    border-radius: 22px;
+    background: var(--green);
+    color: #03130b;
+    display: grid;
+    place-items: center;
+    margin: auto;
+    font-size: 30px;
+    font-weight: bold;
+}
+
+.brand h1 {
+    margin: 15px 0 7px;
+    color: var(--green);
+}
+
+.brand p {
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.section-title {
+    color: var(--green);
+    font-size: 14px;
+    margin: 25px 0 10px;
+}
+
+.item {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    padding: 16px;
+    margin-bottom: 12px;
+}
+
+.item h3 {
+    margin: 0 0 8px;
+    font-size: 15px;
+}
+
+.item p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: 12px;
+    padding: 25px 10px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <a href="{{ url_for('settings.settings_home') }}" class="back">‹</a>
+    <h2>Help & About</h2>
+</header>
+
+<main class="container">
+
+    <section class="brand">
+        <div class="logo">C</div>
+        <h1>ChatUp</h1>
+        <p>Connect. Chat. Share.</p>
+    </section>
+
+    <h3 class="section-title">HELP & SUPPORT</h3>
+
+    <section class="item">
+        <h3>Getting Started</h3>
+        <p>
+            Create your ChatUp account, find people using their
+            username or ChatUp ID, and send friend requests.
+            You can chat with people after they accept your request.
+        </p>
+    </section>
+
+    <section class="item">
+        <h3>Managing Friends</h3>
+        <p>
+            Use the Add Friends section to find people.
+            You can manage your accepted friends and review
+            incoming friend requests.
+        </p>
+    </section>
+
+    <section class="item">
+        <h3>Messages & Media</h3>
+        <p>
+            ChatUp supports messaging and media sharing.
+            Available features depend on the options provided
+            in your chat screen.
+        </p>
+    </section>
+
+    <section class="item">
+        <h3>Account & Password</h3>
+        <p>
+            Keep your login details private. Use the Settings
+            page to manage your account and change your password.
+        </p>
+    </section>
+
+    <h3 class="section-title">PRIVACY & SECURITY</h3>
+
+    <section class="item">
+        <h3>Your Privacy</h3>
+        <p>
+            Visit Privacy Settings to manage phone-number
+            discovery and blocked contacts. Only enable
+            discoverability options you are comfortable with.
+        </p>
+    </section>
+
+    <section class="item">
+        <h3>Account Safety</h3>
+        <p>
+            Never share your password or login details.
+            Be careful when sharing personal information
+            with people online.
+        </p>
+    </section>
+
+    <h3 class="section-title">ABOUT CHATUP</h3>
+
+    <section class="item">
+        <h3>About the App</h3>
+        <p>
+            ChatUp is a communication platform designed to help
+            people connect, exchange messages and share media.
+        </p>
+    </section>
+
+    <section class="item">
+        <h3>App Information</h3>
+        <p>
+            App name: ChatUp<br>
+            Version: Not specified
+        </p>
+    </section>
+
+    <div class="footer">
+        ChatUp — Connect. Chat. Share.
+    </div>
+
+</main>
+
+{% include 'bottom_nav.html' %}
+
+</body>
+  </html>
