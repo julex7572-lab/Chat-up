@@ -249,6 +249,55 @@ button{
     font-size:12px;
     margin:25px 0 10px;
 }
+
+.blocked-contact{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    padding:14px 16px;
+    border-bottom:1px solid #174b304f;
+}
+
+.blocked-contact:last-child{
+    border-bottom:0;
+}
+
+.blocked-info{
+    min-width:0;
+    flex:1;
+}
+
+.blocked-info strong{
+    display:block;
+    font-size:14px;
+    overflow-wrap:anywhere;
+}
+
+.blocked-info small{
+    display:block;
+    color:var(--muted);
+    margin-top:5px;
+    font-size:12px;
+}
+
+.unblock-form{
+    margin:0;
+    flex-shrink:0;
+}
+
+.unblock-button{
+    width:auto;
+    margin:0;
+    padding:10px 15px;
+    background:#00e676;
+    color:#03130b;
+    border-radius:9px;
+}
+
+.unblock-button:active{
+    background:#00c853;
+}
 </style>
 </head>
 
@@ -342,6 +391,60 @@ button{
             <button type="submit">Save Privacy Settings</button>
 
         </form>
+    </div>
+
+    <h3 class="section-title">BLOCKED CONTACTS</h3>
+
+    <div class="settings-card">
+
+        {% if blocked_users %}
+
+            {% for blocked_user in blocked_users %}
+
+                <div class="blocked-contact">
+
+                    <div class="blocked-info">
+                        <strong>
+                            {{ blocked_user['display_name'] or blocked_user['username'] }}
+                        </strong>
+
+                        <small>
+                            @{{ blocked_user['username'] }}
+                        </small>
+                    </div>
+
+                    <form
+                        class="unblock-form"
+                        method="POST"
+                        action="{{ url_for('unblock_user', target_id=blocked_user['id']) }}"
+                        onsubmit="return confirm('Unblock this contact?');"
+                    >
+                        <input
+                            type="hidden"
+                            name="csrf_token"
+                            value="{{ csrf_token() }}"
+                        >
+
+                        <button class="unblock-button" type="submit">
+                            Unblock
+                        </button>
+                    </form>
+
+                </div>
+
+            {% endfor %}
+
+        {% else %}
+
+            <div style="padding:16px;">
+                <p class="description">
+                    You haven't blocked anyone yet.
+                    Contacts you block will appear here.
+                </p>
+            </div>
+
+        {% endif %}
+
     </div>
 
     <h3 class="section-title">MORE SETTINGS</h3>
