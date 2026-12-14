@@ -228,7 +228,7 @@ def is_blocked(db, user_a, user_b):
 
 
 def are_friends(db, user_a, user_b):
-    """Used for calls and statuses, not private messaging."""
+    """Used for friendship and status features."""
     if not user_a or not user_b or user_a == user_b:
         return False
 
@@ -241,6 +241,40 @@ def are_friends(db, user_a, user_b):
     """, (low_id, high_id)).fetchone()
 
     return friendship is not None and not is_blocked(db, user_a, user_b)
+
+
+def can_call(db, user_a, user_b):
+    """Allow calls between existing accounts unless either user blocked the other."""
+    if not user_a or not user_b or user_a == user_b:
+        return False
+
+    users = db.execute("""
+        SELECT COUNT(*) AS total
+        FROM users
+        WHERE id IN (?, ?)
+    """, (user_a, user_b)).fetchone()
+
+    return (
+        users["total"] == 2
+        and not is_blocked(db, user_a, user_b)
+    )
+
+
+def get_call_users(db, current_id):
+    """Return all existing unblocked users for the call selector."""
+    return db.execute("""
+        SELECT
+            u.id, u.username, u.uid,
+            u.display_name, u.profile_picture
+        FROM users u
+        WHERE u.id != ?
+        AND NOT EXISTS (
+            SELECT 1 FROM blocked_users b
+            WHERE (b.blocker_id = ? AND b.blocked_id = u.id)
+               OR (b.blocker_id = u.id AND b.blocked_id = ?)
+        )
+        ORDER BY u.username COLLATE NOCASE
+    """, (current_id, current_id, current_id)).fetchall()
 
 
 def create_friendship(db, user_a, user_b):
@@ -330,7 +364,7 @@ def get_people_for_user(db, current_id):
 
 
 def get_friend_users(db, current_id):
-    """Legacy friend list, retained for calls."""
+    """Legacy friend list, retained for existing friendship features."""
     return db.execute("""
         SELECT
             u.id, u.username, u.uid,
@@ -437,7 +471,9 @@ def expire_ringing_calls(db):
         WHERE status = 'ringing'
         AND datetime(started_at) <= datetime('now', '-60 seconds')
     """)
-    # =====================================================
+
+
+# =====================================================
 # SOCKET.IO AUTHENTICATION
 # =====================================================
 
@@ -493,10 +529,10 @@ def call_user(data):
             emit("call_error", {"message": "User not found."})
             return
 
-        if not are_friends(db, caller_id, receiver_id):
+        if not can_call(db, caller_id, receiver_id):
             db.commit()
             emit("call_error", {
-                "message": "You can only call accepted friends."
+                "message": "You cannot call this account."
             })
             return
 
@@ -568,7 +604,7 @@ def accept_call(data):
             emit("call_error", {"message": "This call is no longer available."})
             return
 
-        if not are_friends(db, current_id, call["caller_id"]):
+        if not can_call(db, current_id, call["caller_id"]):
             db.execute("""
                 UPDATE calls SET status = 'rejected',
                 ended_at = CURRENT_TIMESTAMP WHERE id = ?
@@ -732,8 +768,9 @@ def get_call_for_user(call_id, current_id):
             else call["caller_id"]
         )
 
-        if not are_friends(db, current_id, other_user):
+        if not can_call(db, current_id, other_user):
             return None
+
         return call
     finally:
         db.close()
@@ -1714,6 +1751,8 @@ def send_media():
         db.close()
 
     return redirect(chat_url(recipient["id"]))
+
+
 # =====================================================
 # DELETE MESSAGE
 # =====================================================
@@ -2176,7 +2215,7 @@ def call_select():
 
     db = get_db()
     try:
-        friends = get_friend_users(db, session["user_id"])
+        friends = get_call_users(db, session["user_id"])
     finally:
         db.close()
 
@@ -2307,4 +2346,4 @@ if __name__ == "__main__":
         host="0.0.0.0",
         port=int(os.environ.get("PORT", 5000)),
         debug=False
-            )
+)
