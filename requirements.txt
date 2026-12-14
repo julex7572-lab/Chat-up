@@ -4,3 +4,4 @@ Flask-SocketIO
 gunicorn
 simple-websocket
 Flask-WTF
+psycopg[binary]
