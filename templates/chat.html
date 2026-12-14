@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -1194,6 +1195,7 @@ function connectSocket(){
 
     socket.on("connect_error",error=>{
         console.error("Socket connection error:",error);
+        callMessage.textContent="Could not connect to the call service.";
     });
 
     socket.on("call_started",data=>{
@@ -1202,6 +1204,20 @@ function connectSocket(){
         if(data.call_id)currentCallId=data.call_id;
 
         setCallStatus("Calling "+recipientName+"...");
+    });
+
+    // NEW: DISPLAY SERVER-SIDE CALL ERRORS
+    socket.on("call_error",data=>{
+        const message = data && data.message
+            ? data.message
+            : "The call could not be started.";
+
+        callMessage.textContent = message;
+        setCallStatus("Call failed");
+
+        console.error("ChatUp call error:", data);
+
+        setTimeout(resetCall, 3000);
     });
 
     socket.on("incoming_call",data=>{
